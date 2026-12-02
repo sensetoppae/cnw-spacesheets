@@ -246,11 +246,11 @@
 
   .empty { position:fixed; left:50%; top:76%; transform:translateX(-50%); z-index:6; padding:18px 24px; text-align:center; max-width:520px; }
 
-  /* Right Drawer (Sleek Executive Panel) */
+  /* Right Drawer (Sleek Compact Executive Panel - 20% Slimmer on Desktop) */
   .drw {
-    position:fixed; top:10px; right:10px; bottom:10px; width:min(420px,calc(100vw - 20px)); z-index:30;
+    position:fixed; top:10px; right:10px; bottom:10px; width:min(340px,calc(100vw - 20px)); z-index:30;
     background:linear-gradient(180deg,rgba(16,20,48,.96),rgba(10,13,34,.97)); backdrop-filter:blur(26px);
-    border:1px solid var(--line-hi); border-radius:16px; display:flex; flex-direction:column; overflow:hidden;
+    border:1px solid var(--line-hi); border-radius:15px; display:flex; flex-direction:column; overflow:hidden;
     box-shadow:-16px 12px 54px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.1); animation:drwIn .2s ease-out;
   }
   .drw::before {
@@ -258,30 +258,58 @@
     background:linear-gradient(90deg,transparent,rgba(94,200,255,.7),rgba(255,209,102,.7),transparent);
   }
   .drw-hd {
-    display:flex; align-items:center; justify-content:space-between; gap:8px;
-    padding:12px 14px; border-bottom:1px solid var(--line);
+    display:flex; flex-direction:column; gap:8px;
+    padding:10px 12px; border-bottom:1px solid var(--line);
     background:linear-gradient(180deg,rgba(255,255,255,.045),transparent);
   }
-  .drw-hd h2 { margin:0; font-size:14.5px; font-weight:700; letter-spacing:-.1px; }
-  .drw-bd { flex:1; overflow:auto; padding:12px 14px; }
-  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:10px; font-variant-numeric:tabular-nums; }
+  .drw-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .drw-meta { min-width:0; flex:1; }
+  .drw-hd h2 { margin:0; font-size:14px; font-weight:700; letter-spacing:-.1px; line-height:1.25; }
+  .drw-hd small { display:block; color:var(--mu); font-size:10.5px; margin-top:2px; }
+  .drw-close {
+    width:28px; height:28px; padding:0; flex:none; justify-content:center; border-radius:9px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(165,185,255,.22); color:#dce4ff; font-size:13px;
+  }
+  .drw-close:hover { background:rgba(255,84,104,.22); border-color:rgba(255,84,104,.55); color:#ffb3bd; }
+  .drw-tools {
+    display:flex; align-items:center; gap:5px; padding:3px; border-radius:10px;
+    background:rgba(6,8,22,.52); border:1px solid rgba(165,185,255,.13);
+  }
+  .drw-tool {
+    flex:1; height:27px; justify-content:center; font-size:11px; border-radius:7px;
+    background:rgba(28,33,74,.55); border-color:rgba(165,185,255,.14);
+  }
+  .drw-tool.pri-soft { background:rgba(94,200,255,.14); border-color:rgba(94,200,255,.34); color:#bce6ff; }
+  .drw-tool.pri-soft:hover { background:rgba(94,200,255,.24); border-color:rgba(94,200,255,.55); }
+  .drw-tool.ico-sm { flex:none; width:28px; padding:0; }
+  .drw-bd { flex:1; overflow:auto; padding:10px 12px; }
+  .drw-flt { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px; }
+  .drw-flt input { grid-column:1 / -1; width:100%; }
+  .drw-flt select { width:100%; min-width:0; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-bottom:9px; font-variant-numeric:tabular-nums; }
   .kpi {
-    position:relative; overflow:hidden; padding:8px 4px 7px; text-align:center; border-radius:10px;
+    position:relative; overflow:hidden; padding:7px 3px 6px; text-align:center; border-radius:9px;
     background:rgba(255,255,255,.032); border:1px solid var(--line); cursor:pointer;
     transition:all .16s ease;
   }
   .kpi:hover { background:rgba(255,255,255,.075); border-color:var(--line-hi); transform:translateY(-1px); }
-  .kpi b { display:block; font-size:15.5px; font-weight:800; line-height:1.15; }
-  .kpi span { display:block; margin-top:2px; font-size:10px; color:var(--mu); font-weight:500; }
+  .kpi b { display:block; font-size:14.5px; font-weight:800; line-height:1.15; }
+  .kpi span { display:block; margin-top:1px; font-size:9.5px; color:var(--mu); font-weight:500; }
   .row {
-    padding:9px 11px; border-radius:10px; background:rgba(255,255,255,.03);
-    border:1px solid rgba(165,185,255,.12); margin-bottom:7px; border-left:3px solid var(--rc,#5ec8ff);
+    padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.03);
+    border:1px solid rgba(165,185,255,.12); margin-bottom:6px; border-left:3px solid var(--rc,#5ec8ff);
     cursor:pointer; transition:all .15s ease;
   }
+  .row-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .row-top b { font-size:12px; line-height:1.35; word-break:break-word; }
   .row:hover { background:rgba(120,150,255,.09); border-color:rgba(195,212,255,.28); transform:translateX(2px); }
 
   /* Badges */
-  .badge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+  .badge {
+    display:inline-flex; align-items:center; align-self:flex-start; flex-shrink:0;
+    font-size:10px; font-weight:700; line-height:1.25; padding:3px 9px; border-radius:999px;
+    white-space:nowrap; border:1px solid transparent;
+  }
   .badge.overdue { background:rgba(255,84,104,.18); border-color:rgba(255,84,104,.35); color:#ffb3bd; }
   .badge.due7 { background:rgba(255,181,71,.18); border-color:rgba(255,181,71,.35); color:#ffd99a; }
   .badge.later { background:rgba(94,200,255,.15); border-color:rgba(94,200,255,.32); color:#9ad9ff; }
@@ -486,9 +514,18 @@
       box-shadow:0 -12px 40px rgba(0,0,0,.72);
     }
     .drw { top:0; right:0; bottom:0; width:100vw; border-radius:0; border:0; }
-    .drw-hd { padding:11px 12px; flex-wrap:wrap; }
-    .drw-hd h2 { font-size:14.5px; }
-    .drw-bd { padding:11px 12px; -webkit-overflow-scrolling:touch; padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+    .drw-hd { padding:12px 14px 10px; gap:10px; }
+    .drw-hd h2 { font-size:16px; }
+    .drw-hd small { font-size:11.5px; }
+    .drw-close { width:34px; height:34px; border-radius:10px; font-size:15px; }
+    .drw-tools { padding:4px; gap:6px; border-radius:11px; }
+    .drw-tool { height:34px; font-size:12px; border-radius:8px; }
+    .drw-tool.ico-sm { width:36px; }
+    .drw-bd { padding:12px 14px; -webkit-overflow-scrolling:touch; padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .drw-flt .in { height:36px; font-size:12.5px; }
+    .row { padding:11px 12px; margin-bottom:8px; }
+    .row-top b { font-size:13px; }
+    .badge { font-size:10.5px; padding:3px 10px; }
     .ov { padding:8px; align-items:end; }
     .modal, .modal.wide { width:100%; max-height:92vh; border-radius:16px; }
     .mod-hd { padding:11px 13px; }
@@ -500,8 +537,10 @@
     .gate-card { padding:24px 20px 20px; border-radius:18px; }
   }
   @media (max-width: 480px) {
-    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .drw-hd .btn { height:32px; padding:0 8px; font-size:11.5px; }
+    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .kpi { padding:9px 6px; }
+    .kpi b { font-size:16px; }
+    .kpi span { font-size:10.5px; }
   }
   [hidden] { display:none !important; }
 </style>
@@ -581,13 +620,18 @@
 
 <aside class="drw" id="drawer" hidden>
   <div class="drw-hd">
-    <div><h2 id="drwTitle">ดาว</h2><small id="drwSub" style="color:var(--mu);font-size:11.5px"></small></div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap">
-      <button class="btn" id="bDrwOpen" title="เปิด Google Sheet / ไฟล์ต้นทาง">↗ เปิดชีต</button>
-      <button class="btn" id="bDrwTable">📋 ตารางเต็ม</button>
-      <button class="btn" id="bDrwEdit">✏️</button>
-      <button class="btn no" id="bDrwDel">🗑️</button>
-      <button class="btn" id="bDrwClose">✕</button>
+    <div class="drw-top">
+      <div class="drw-meta">
+        <h2 id="drwTitle">ดาว</h2>
+        <small id="drwSub"></small>
+      </div>
+      <button class="btn drw-close" id="bDrwClose" title="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="drw-tools">
+      <button class="btn drw-tool" id="bDrwOpen" title="เปิด Google Sheet / ไฟล์ต้นทาง">↗ เปิดชีต</button>
+      <button class="btn drw-tool pri-soft" id="bDrwTable">📋 ตารางเต็ม</button>
+      <button class="btn drw-tool ico-sm" id="bDrwEdit" title="แก้ไขดาว">✏️</button>
+      <button class="btn drw-tool ico-sm no" id="bDrwDel" title="ลบดาว">🗑️</button>
     </div>
   </div>
   <div class="drw-bd" id="drwBody"></div>
@@ -996,9 +1040,9 @@ function renderDrawer() {
   const bCol = { overdue: "#ff5468", due7: "#ffb547", later: "#5ec8ff", no_plan: "#8f86c9", closed: "#3ee6a8" };
   const bLbl = isAcc ? { overdue: "ไม่มี PO/ขาดทุน", due7: "มี PO · รอ GR", later: "กำลังทำ", no_plan: "รอข้อมูล", closed: "GR/ปิดแล้ว" } : { overdue: "เลยกำหนด", due7: "ใน 7 วัน", later: "ตามแผน", no_plan: "ไม่มีวัน", closed: "ปิดแล้ว" };
   const pSet = [...new Set((p.rows || []).map((r) => r.project).filter(Boolean))].sort();
-  const pOpts = pSet.length ? (`<select class="in" id="dP" style="max-width:140px"><option value="">ทุกประเภท (${pSet.length})</option>` + pSet.map((pr) => `<option value="${ESC(pr)}"${DRW_P === pr ? " selected" : ""}>${ESC(pr)}</option>`).join("") + "</select>") : "";
+  const pOpts = pSet.length ? (`<select class="in" id="dP"><option value="">ทุกประเภท (${pSet.length})</option>` + pSet.map((pr) => `<option value="${ESC(pr)}"${DRW_P === pr ? " selected" : ""}>${ESC(pr)}</option>`).join("") + "</select>") : "";
   const mSet = [...new Set((p.rows || []).map((r) => r.month).filter(Boolean))].sort().reverse();
-  const mOpts = (isAcc && mSet.length) ? (`<select class="in" id="dM" style="max-width:125px"><option value="">📅 ทุกเดือน</option>` + mSet.map((mo) => `<option value="${ESC(mo)}"${DRW_M === mo ? " selected" : ""}>${ESC(mo)}</option>`).join("") + "</select>") : "";
+  const mOpts = (isAcc && mSet.length) ? (`<select class="in" id="dM"><option value="">📅 ทุกเดือน</option>` + mSet.map((mo) => `<option value="${ESC(mo)}"${DRW_M === mo ? " selected" : ""}>${ESC(mo)}</option>`).join("") + "</select>") : "";
   const u = ESC(p.num_label || (isAcc ? "฿" : ""));
   $("drwBody").innerHTML = `
     ${isAcc ? accSummaryHtml(p, base) : ""}
@@ -1008,13 +1052,13 @@ function renderDrawer() {
       <div class="kpi" data-b="later" style="${DRW_BUCKET==="later"?"outline:2px solid #5ec8ff":""}"><b style="color:#9ad9ff">${cnt.later + cnt.no_plan}</b><span>${isAcc ? "กำลังทำ" : "ตามแผน/รอ"}</span></div>
       <div class="kpi" data-b="closed" style="${DRW_BUCKET==="closed"?"outline:2px solid #3ee6a8":""}"><b style="color:#7dffc9">${cnt.closed}</b><span>${isAcc ? "GR/ปิดแล้ว" : "ปิดแล้ว"}</span></div>
     </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-      <input class="in" id="dQ" type="search" value="${ESC(DRW_Q)}" placeholder="ค้นหา…" style="flex:1;min-width:110px">
+    <div class="drw-flt">
+      <input class="in" id="dQ" type="search" value="${ESC(DRW_Q)}" placeholder="🔍 ค้นหางาน / โครงการ / ผู้รับผิดชอบ…">
       ${mOpts}${pOpts}
-      <select class="in" id="dV" style="max-width:140px">${vOpts}</select>
+      <select class="in" id="dV">${vOpts}</select>
     </div>
     ${list.map((r) => `<div class="row" data-rnum="${r.row_num}" style="--rc:${bCol[r.bucket]}">
-      <div style="display:flex;justify-content:space-between;gap:6px"><b>${ESC(r.title)}</b><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : bLbl[r.bucket]}</span></div>
+      <div class="row-top"><b>${ESC(r.title)}</b><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : bLbl[r.bucket]}</span></div>
       ${r.project || r.month ? `<div style="font-size:11.5px;color:#bfc8ff;margin-top:2px">${r.project ? "📁 " + ESC(r.project) : ""}${r.month ? " · 📅 งวด " + ESC(r.month) : ""}${isAcc ? " · 📊 " + (r.progress || 0) + "%" : ""}</div>` : ""}
       ${isAcc ? `<div style="font-size:11.5px;color:#7dffc9;margin-top:2px">💰 Rev ${FMT(r.budget)} · Cost ${FMT(r.actual)} · <span style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">Margin ${FMT(r.remain)} (${r.margin_pct || 0}%)</span></div>` : ""}
       <div style="font-size:11.5px;color:#ffe39b;margin-top:2px">🏢 ${ESC(r.vendor)}${r.po_no ? " · PO: " + ESC(r.po_no) : ""}${r.done_date ? ` · <span style="color:#7dffc9">✅ ${isAcc ? "GR" : "เสร็จ"} ${ESC(r.done_date)}</span>` : (!isAcc ? " · 📅 " + ESC(r.date) : "")}${(!isAcc && r.num) ? ` · ${r.num} ${u}` : ""}</div>
