@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNW SpaceSheets Universe</title>
+<style>
+  :root { --bg:#07051a; --card:rgba(17,14,48,.82); --line:rgba(170,160,255,.24); --tx:#f4f2ff; --mu:#a7a3cc; --gold:#ffcf5c; --red:#ff5468; --ok:#3ee6a8; --amb:#ffb547; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:radial-gradient(1200px 700px at 82% -10%, rgba(120,90,255,.32), transparent 60%), radial-gradient(950px 650px at -8% 108%, rgba(40,180,255,.22), transparent 60%), radial-gradient(600px 420px at 50% 52%, rgba(255,180,70,.09), transparent 70%), var(--bg); color:var(--tx); font-family:"Segoe UI","Noto Sans Thai",sans-serif; overflow:hidden; }
+  button, input, select { font:inherit; color:inherit; }
+  #starBg { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+  .nebula { position:fixed; inset:-15%; pointer-events:none; z-index:1; opacity:.55; filter:blur(60px);
+    background:radial-gradient(circle at 22% 30%, rgba(130,80,255,.22), transparent 36%), radial-gradient(circle at 78% 72%, rgba(0,210,255,.16), transparent 38%), radial-gradient(circle at 52% 48%, rgba(255,175,65,.12), transparent 32%);
+    animation:nebDrift 26s ease-in-out infinite alternate; }
+  @keyframes nebDrift { from { transform:translate3d(-1.5%,-1%,0) scale(1); } to { transform:translate3d(1.5%,1.2%,0) scale(1.06); } }
+  .hud { position:fixed; top:0; left:0; right:0; z-index:10; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:12px 18px; pointer-events:none; }
+  .hud > * { pointer-events:auto; }
+  .brand-box { display:flex; flex-direction:column; gap:7px; min-width:0; max-width:100%; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-size:20px; background:linear-gradient(145deg,rgba(255,207,92,.25),rgba(122,76,255,.25)); border:1px solid rgba(255,255,255,.16); }
+  .brand h1 { margin:0; font-size:17px; } .brand p { margin:1px 0 0; font-size:11.5px; color:var(--mu); }
+  .acts { display:flex; gap:5px; flex-wrap:nowrap; align-items:center; overflow-x:auto; scrollbar-width:none; max-width:100%; }
+  .acts::-webkit-scrollbar { display:none; }
+  .acts > * { flex:none; white-space:nowrap; }
+  .btn { height:31px; padding:0 9px; border-radius:9px; border:1px solid var(--line); background:rgba(28,24,72,.82); color:var(--tx); cursor:pointer; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .btn:hover { background:rgba(50,44,116,.92); }
+  .btn.pri { background:linear-gradient(135deg,#ffd166,#ff9b54); color:#241200; border:0; }
+  .btn.ok { background:rgba(62,230,168,.16); border-color:rgba(62,230,168,.48); color:#7dffc9; }
+  .btn.no { background:rgba(255,84,104,.16); border-color:rgba(255,84,104,.48); color:#ff9aa6; }
+  .hud-r { display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  .hud-row { display:flex; gap:8px; align-items:center; }
+  .glass { background:var(--card); border:1px solid var(--line); border-radius:14px; backdrop-filter:blur(14px); }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(76px,1fr)); overflow:hidden; }
+  .stat { padding:7px 12px; position:relative; text-align:center; }
+  .stat + .stat::before { content:""; position:absolute; left:0; top:9px; bottom:9px; width:1px; background:rgba(170,160,255,.2); }
+  .stat b { display:block; font-size:17px; } .stat span { font-size:10.5px; color:var(--mu); }
+  .stat.alert b { color:#ff8090; } .stat.watch b { color:#ffd27a; } .stat.ok b { color:#7ff0c4; }
+  .ticker { display:flex; align-items:center; gap:8px; padding:5px 12px; font-size:12px; width:100%; max-width:520px; }
+  .ticker .tag { color:var(--gold); font-weight:700; white-space:nowrap; }
+  .ticker .msg { color:#d9d7f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .stage { position:fixed; inset:0; z-index:2; overflow:hidden; }
+  .galaxy { position:absolute; left:50%; top:52%; width:0; height:0; pointer-events:none; z-index:1; }
+  .galaxy-disc { position:absolute; left:0; top:0; transform:translate(-50%,-50%) rotate(-8deg) scaleY(.48); opacity:.85; }
+  #galaxyCv { display:block; animation:galSpin 140s linear infinite; }
+  @keyframes galSpin { to { transform:rotate(360deg); } }
+  .svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  .ring-orb { fill:none; stroke:rgba(170,160,255,.22); stroke-width:1.3; stroke-dasharray:3 7; filter:drop-shadow(0 0 6px rgba(140,120,255,.25)); }
+  .ring-orb.glow { stroke:rgba(130,115,255,.12); stroke-width:6; stroke-dasharray:none; }
+  .lnk-glow { fill:none; stroke-width:7; opacity:.22; stroke-linecap:round; }
+  .lnk-base { fill:none; stroke-width:1.6; opacity:.62; stroke-linecap:round; }
+  .lnk-flow { fill:none; stroke-width:2.6; stroke-dasharray:3 16; stroke-linecap:round; animation:lnkFlow 2.6s linear infinite; }
+  @keyframes lnkFlow { from { stroke-dashoffset:38; } to { stroke-dashoffset:0; } }
+  .sun { position:absolute; left:50%; top:52%; width:116px; height:116px; transform:translate(-50%,-50%); border-radius:50%; display:grid; place-content:center; text-align:center;
+    background:radial-gradient(circle at 38% 34%,#fffdf0 0%,#ffd35a 45%,#e25c12 100%); box-shadow:0 0 42px 12px rgba(255,180,60,.62),0 0 120px 36px rgba(255,140,40,.28); color:#4a1e00; pointer-events:none; z-index:5; animation:sunPulse 4.5s ease-in-out infinite; }
+  .sun-rays { position:absolute; inset:-62px; border-radius:50%; pointer-events:none; opacity:.42;
+    background:repeating-conic-gradient(from 0deg, rgba(255,215,120,.38) 0deg 2deg, transparent 2deg 11deg);
+    -webkit-mask-image:radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%); mask-image:radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%);
+    animation:spin 48s linear infinite; }
+  .sun::before { content:""; position:absolute; inset:-18px; border-radius:50%; border:1.5px dashed rgba(255,215,110,.38); animation:spin 32s linear infinite; }
+  .sun::after { content:""; position:absolute; inset:-34px; border-radius:50%; background:radial-gradient(circle, rgba(255,190,70,.24), transparent 70%); animation:sunPulse 6s ease-in-out infinite reverse; }
+  @keyframes sunPulse { 0%,100% { box-shadow:0 0 42px 12px rgba(255,180,60,.58),0 0 120px 36px rgba(255,140,40,.26); } 50% { box-shadow:0 0 58px 18px rgba(255,200,80,.78),0 0 150px 48px rgba(255,140,40,.38); } }
+  .sun strong { font-size:13px; } .sun span { font-size:10.5px; }
+  .pl { position:absolute; left:0; top:0; width:var(--d,62px); height:var(--d,62px); border:0; padding:0; background:none; cursor:pointer; z-index:4; will-change:transform; }
+  .pl .sph { position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0%,transparent 28%),radial-gradient(circle at 38% 36%,color-mix(in srgb,var(--c) 55%,white),var(--c) 45%,#07041a 100%);
+    box-shadow:0 0 26px color-mix(in srgb,var(--c) 68%,transparent),0 0 50px color-mix(in srgb,var(--c) 24%,transparent),inset -8px -10px 18px rgba(0,0,0,.55); transition:transform .22s, box-shadow .22s; }
+  .pl:hover .sph { transform:scale(1.14); box-shadow:0 0 36px color-mix(in srgb,var(--c) 90%,white 10%),0 0 70px color-mix(in srgb,var(--c) 45%,transparent),inset -8px -10px 18px rgba(0,0,0,.55); }
+  .pl .rng { position:absolute; left:-36%; right:-36%; top:38%; bottom:38%; border-radius:50%; border:2px solid color-mix(in srgb,var(--c) 70%,white 15%); transform:rotate(-16deg); pointer-events:none; box-shadow:0 0 10px color-mix(in srgb,var(--c) 45%,transparent); }
+  .pl .cnt { position:absolute; top:-7px; right:-9px; min-width:20px; height:18px; padding:0 5px; border-radius:999px; font-size:10.5px; font-weight:700; display:grid; place-items:center; background:#120f38; border:1px solid var(--c); color:#fff; z-index:4; }
+  .pl.is-alert { --c:#ff4d63; } .pl.is-alert .cnt { background:#e22a48; box-shadow:0 0 10px rgba(255,77,99,.7); }
+  .pl.is-alert::after { content:""; position:absolute; inset:-6px; border-radius:50%; border:2px solid rgba(255,77,99,.75); animation:alertRing 2.2s ease-out infinite; pointer-events:none; }
+  @keyframes alertRing { 0% { transform:scale(1); opacity:.85; } 100% { transform:scale(1.65); opacity:0; } }
+  .pl .ast-orb { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; z-index:5; animation:spin 18s linear infinite; }
+  .pl .ast { position:absolute; width:17px; height:17px; margin:-8.5px 0 0 -8.5px; border-radius:50%; display:grid; place-items:center; font-size:8.5px; font-weight:700; color:#fff;
+    background:var(--mc,#8f86c9); border:1px solid rgba(255,255,255,.7); box-shadow:0 0 8px var(--mc,#8f86c9); transform:rotate(var(--a)) translateX(calc(var(--d,62px)*0.68)); pointer-events:auto; }
+  .pl .ast b { animation:spin 18s linear infinite reverse; }
+  .pl .lbl { position:absolute; left:calc(100% + 10px); top:50%; transform:translateY(-50%); padding:4px 9px; border-radius:10px; background:rgba(15,12,44,.82); border:1px solid var(--line); white-space:nowrap; text-align:left; pointer-events:none; }
+  .pl .lbl b { font-size:12px; display:block; } .pl .lbl span { font-size:10.5px; color:var(--mu); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .empty { position:fixed; left:50%; top:76%; transform:translateX(-50%); z-index:6; padding:14px 20px; text-align:center; max-width:520px; }
+  .drw { position:fixed; top:0; right:0; bottom:0; width:min(500px,100vw); z-index:30; background:#110e30; border-left:1px solid var(--line); display:flex; flex-direction:column; box-shadow:-12px 0 40px rgba(0,0,0,.6); }
+  .drw-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .drw-hd h2 { margin:0; font-size:16px; }
+  .drw-bd { flex:1; overflow:auto; padding:12px 14px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .kpi { padding:8px 4px; text-align:center; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid var(--line); cursor:pointer; }
+  .kpi b { display:block; font-size:16px; } .kpi span { font-size:10.5px; color:var(--mu); }
+  .row { padding:9px 10px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid rgba(170,160,255,.15); margin-bottom:7px; border-left:3px solid var(--rc,#5ec8ff); cursor:pointer; }
+  .row:hover { background:rgba(255,255,255,.08); }
+  .badge { font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .badge.overdue { background:rgba(255,84,104,.22); color:#ffb3bd; } .badge.due7 { background:rgba(255,181,71,.22); color:#ffd99a; }
+  .badge.later { background:rgba(94,200,255,.18); color:#9ad9ff; } .badge.no_plan { background:rgba(255,255,255,.1); color:#ccc; } .badge.closed { background:rgba(62,230,168,.2); color:#7dffc9; }
+  .ov { position:fixed; inset:0; z-index:50; background:rgba(5,4,18,.75); backdrop-filter:blur(6px); display:grid; place-items:center; padding:16px; }
+  .modal { width:min(760px,100%); max-height:90vh; overflow:auto; background:#14113a; border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .modal.wide { width:min(1140px,100%); }
+  .fld { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+  .fld span { font-size:12px; color:var(--mu); }
+  .in { height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--line); background:rgba(8,7,26,.78); color:var(--tx); }
+  .ut { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .ut th, .ut td { padding:7px 8px; border-bottom:1px solid rgba(170,160,255,.15); text-align:left; white-space:nowrap; }
+  .ut tbody tr { cursor:pointer; } .ut tbody tr:hover { background:rgba(255,255,255,.06); }
+  .ut td.clip { max-width:210px; overflow:hidden; text-overflow:ellipsis; }
+  .dt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin-top:10px; }
+  .dt-item { padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid rgba(170,160,255,.16); }
+  .dt-item small { display:block; font-size:10.5px; color:var(--mu); margin-bottom:2px; }
+  .dt-item b { font-size:12.5px; word-break:break-word; }
+  .plist { position:fixed; left:18px; top:106px; bottom:42px; width:235px; z-index:9; display:flex; flex-direction:column; overflow:hidden; }
+  .copy-cr { position:fixed; left:18px; bottom:12px; z-index:12; font-size:12.5px; font-weight:700; color:#ff4d63; letter-spacing:.2px; text-shadow:0 1px 8px rgba(0,0,0,.85); pointer-events:none; }
+  .plist-hd { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-bottom:1px solid var(--line); font-size:13px; }
+  .plist-bd { flex:1; overflow:auto; padding:8px; }
+  .pl-grp { font-size:10.5px; font-weight:700; color:var(--mu); padding:6px 4px 3px; text-transform:uppercase; }
+  .pl-it { width:100%; display:flex; align-items:center; gap:8px; padding:7px 8px; margin-bottom:4px; border-radius:10px; border:1px solid transparent; background:rgba(255,255,255,.03); cursor:pointer; text-align:left; }
+  .pl-it:hover { background:rgba(255,255,255,.08); border-color:var(--line); }
+  .pl-it.on { background:rgba(255,207,92,.14); border-color:rgba(255,207,92,.55); }
+  .pl-dot { width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 8px var(--dc,#5ec8ff); background:var(--dc,#5ec8ff); }
+  .pl-nm { flex:1; min-width:0; } .pl-nm b { display:block; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pl-nm span { font-size:10.5px; color:var(--mu); }
+  @media (max-width: 960px) {
+    .hud { flex-direction:column; gap:8px; padding:10px 12px; }
+    .hud-r { align-items:flex-start; width:100%; }
+    .plist { top:176px; width:205px; }
+  }
+  [hidden] { display:none !important; }
+
+  .gate { position:fixed; inset:0; z-index:99; background:rgba(5,4,22,.86); backdrop-filter:blur(12px); display:grid; place-items:center; padding:20px; }
+  .gate-card { width:min(400px,100%); background:rgba(19,16,52,.94); border:1px solid var(--line); border-radius:20px; padding:26px 24px; text-align:center; box-shadow:0 24px 70px rgba(0,0,0,.65); }
+  .gate-card img { width:56px; height:56px; border-radius:14px; margin-bottom:10px; box-shadow:0 0 24px rgba(255,207,92,.4); }
+  .gate-card h2 { margin:0 0 6px; font-size:20px; }
+  .gate-card p { margin:0 0 16px; font-size:12.5px; color:var(--mu); }
+  .gate-card input { width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:rgba(8,7,26,.85); color:var(--tx); font-size:15px; margin-bottom:10px; }
+  .gate-card button { width:100%; height:44px; border-radius:12px; font-size:14.5px; justify-content:center; }
+  .gate-err { min-height:18px; font-size:12.5px; color:#ff8090; margin-top:8px; }
+</style>
+</head>
+<body>
+<canvas id="starBg"></canvas>
+<div class="nebula"></div>
+
+<header class="hud">
+  <div class="brand-box">
+    <div class="brand">
+      <div class="logo"><img src="./logo.png" alt="Logo" style="width:34px;height:34px;border-radius:9px"></div>
+      <div>
+        <h1>CNW SpaceSheets Universe</h1>
+        <p>จักรวาลติดตามงาน &amp; Progress บัญชี (Cloud Sync)</p>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="bPlist">☰ รายการดาว</button>
+      <button class="btn pri" id="bAddPlanet">➕ สร้างดาวใหม่</button>
+      <select class="in" id="projectSel" style="height:32px;font-size:12.5px" title="เลือกโปรเจค"><option value="">📁 ทุกโปรเจค</option></select>
+      <button class="btn" id="bDemo">📦 ตัวอย่าง</button>
+      <button class="btn" id="bExportCfg" title="ส่งออกไฟล์ตั้งค่าดาวทั้งหมดให้เพื่อน">📤 ส่งออก</button>
+      <button class="btn" id="bImportCfg" title="นำเข้าไฟล์ตั้งค่าดาว (.json)">📥 นำเข้า</button><input type="file" id="impFileIn" accept=".json" hidden>
+      <button class="btn" id="bRefresh">↻ รีเฟรช</button>
+      <select class="in" id="autoRefSel" style="height:32px;font-size:12px" title="ตั้งเวลาอัปเดตอัตโนมัติ">
+        <option value="0">⏱ ออโต้: ปิด</option>
+        <option value="5">⏱ ทุก 5 นาที</option>
+        <option value="10">⏱ ทุก 10 นาที</option>
+        <option value="30">⏱ ทุก 30 นาที</option>
+      </select>
+      <button class="btn" id="bPause" title="หยุด/เล่น การโคจร">⏸</button><button class="btn no" id="bLogout" title="ออกจากระบบ">🚪 ออก</button>
+      <span style="display:inline-flex;align-items:center;gap:2px;background:rgba(28,24,72,.82);border:1px solid var(--line);border-radius:10px;padding:0 3px;height:32px" title="ย่อ/ขยายขนาดหน้าจอ (หรือกด Ctrl + / Ctrl - / Ctrl+ลูกกลิ้งเมาส์)">
+        <button class="btn" id="bZoomOut" style="height:26px;padding:0 7px;border:0;background:transparent">➖</button>
+        <button class="btn" id="bZoomReset" style="height:26px;padding:0 6px;border:0;background:transparent;font-size:11.5px;min-width:44px;justify-content:center">100%</button>
+        <button class="btn" id="bZoomIn" style="height:26px;padding:0 7px;border:0;background:transparent">➕</button>
+      </span>
+    </div>
+  </div>
+  <div class="hud-r">
+    <div class="hud-row">
+      <div class="glass stats">
+        <div class="stat alert"><b id="sOver">0</b><span>เลยกำหนด</span></div>
+        <div class="stat watch"><b id="sDue7">0</b><span>ครบใน 7 วัน</span></div>
+        <div class="stat"><b id="sOpen">0</b><span>งานค้างรวม</span></div>
+        <div class="stat ok"><b id="sPlanets">0</b><span>จำนวนดาว</span></div>
+      </div>
+    </div>
+    <div class="glass ticker">
+      <span class="tag">● ล่าสุด</span>
+      <span class="msg" id="tickerMsg">พร้อมใช้งาน · กด “➕ สร้างดาวใหม่” เพื่อเพิ่มชีตของคุณ</span>
+      <span id="syncAt" style="font-size:11px;color:var(--mu);white-space:nowrap"></span>
+    </div>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div class="galaxy" id="galaxyBox"><div class="galaxy-disc"><canvas id="galaxyCv" width="900" height="900"></canvas></div></div>
+  <svg class="svg" id="orbSvg"><g id="orbRings"></g><g id="orbLinks"></g></svg>
+  <div class="sun"><div class="sun-rays"></div><strong>CNW</strong><span>SpaceSheets</span></div>
+  <div id="planetsLayer"></div>
+</main>
+
+<aside class="glass plist" id="plist">
+  <div class="plist-hd"><b>🪐 รายการดาว</b><button class="btn" id="bPlistClose" style="height:24px;padding:0 7px">✕</button></div>
+  <div class="plist-bd" id="plistBody"></div>
+</aside>
+
+<div class="glass empty" id="emptyHint" hidden>
+  <b>ยังไม่มีดวงดาวในจักรวาลของคุณ</b><br>
+  <span style="font-size:12.5px;color:var(--mu)">กด <b>“➕ สร้างดาวใหม่”</b> เพื่อวางลิงก์ Google Sheet หรือเลือกไฟล์ Excel/CSV<br>หรือกด <b>“📦 โหลดตัวอย่าง”</b> เพื่อลองดูการทำงานก่อนได้ครับ</span>
+</div>
+
+<aside class="drw" id="drawer" hidden>
+  <div class="drw-hd">
+    <div><h2 id="drwTitle">ดาว</h2><small id="drwSub" style="color:var(--mu);font-size:11.5px"></small></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      <button class="btn" id="bDrwOpen" title="เปิด Google Sheet / ไฟล์ต้นทาง">↗ เปิดชีต</button>
+      <button class="btn" id="bDrwTable">📋 ตารางเต็ม</button>
+      <button class="btn" id="bDrwEdit">✏️</button>
+      <button class="btn no" id="bDrwDel">🗑️</button>
+      <button class="btn" id="bDrwClose">✕</button>
+    </div>
+  </div>
+  <div class="drw-bd" id="drwBody"></div>
+</aside>
+
+<div class="ov" id="builderOv" hidden>
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0;font-size:17px" id="bTitle">➕ สร้างดาวใหม่ (No-Code)</h2>
+      <button class="btn" id="bBuilderClose">✕</button>
+    </div>
+    <input type="hidden" id="fId">
+    <div style="display:grid;gap:8px;grid-template-columns:1.2fr 1.2fr 1fr;margin-bottom:4px">
+      <label class="fld"><span>โหมดของดาว</span>
+        <select class="in" id="fMode">
+          <option value="operation">📋 แผนการดำเนินการ (Operation)</option>
+          <option value="accounting">💰 Progress บัญชี (Revenue / Cost / Margin / PO-GR)</option>
+        </select>
+      </label>
+      <label class="fld"><span>ชื่อดาว</span><input class="in" id="fName" placeholder="เช่น งานติดตั้ง 2026 / งบโครงการ"></label>
+      <label class="fld"><span>โปรเจค / กลุ่ม</span><input class="in" id="fProject" list="projOpts" placeholder="เช่น โปรเจค A"><datalist id="projOpts"></datalist></label>
+    </div>
+    <div style="display:grid;gap:8px;grid-template-columns:.8fr .9fr 1.5fr">
+      <label class="fld"><span>สีดาว</span><input class="in" id="fColor" type="color" value="#5ec8ff" style="padding:2px"></label>
+      <label class="fld"><span>วงแหวน</span><select class="in" id="fRing"><option value="1">มีวงแหวน</option><option value="0">ไม่มีวงแหวน</option></select></label>
+      <label class="fld"><span>ขนาดดาว: <b id="fSizeLbl" style="color:var(--gold)">66 px</b></span><input class="in" id="fSize" type="range" min="44" max="115" value="66" style="padding:0"></label>
+    </div>
+    <div style="display:grid;gap:8px;grid-template-columns:1fr 2fr auto;align-items:end">
+      <input type="hidden" id="fSrcType" value="gsheet">
+      <label class="fld" style="grid-column:1 / -1"><span id="fSrcLbl">ลิงก์ Google Sheet (ชีตที่บัญชีระบบเข้าถึงได้ หรือแชร์แบบดูได้)</span>
+        <input class="in" id="fSrc" placeholder="https://docs.google.com/spreadsheets/d/...">
+      </label>
+      <button type="button" id="bPickFile" hidden></button><button type="button" id="bSpLogin" hidden></button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:10px">
+      <label class="fld" style="width:110px;margin:0"><span>แถวหัวตาราง</span><input class="in" id="fHdrRow" type="number" min="1" value="1"></label>
+      <label class="fld" style="width:170px;margin:0" id="fSheetWrap" hidden><span>ชื่อแท็บ Excel (ไม่บังคับ)</span><input class="in" id="fSheetName" placeholder="ว่าง = แท็บแรก"></label>
+      <button class="btn ok" type="button" id="bFetchCols">🔍 ดึงหัวตาราง</button>
+      <span id="fFetchMsg" style="font-size:12px;color:var(--mu)"></span>
+    </div>
+    <div id="colMapBox" hidden>
+      <div style="display:grid;gap:8px;grid-template-columns:repeat(3,1fr)">
+        <label class="fld"><span id="lblCTitle">คอลัมน์ชื่องาน (Work/Job)</span><select class="in" id="cTitle"></select></label>
+        <label class="fld"><span id="lblCProj">คอลัมน์โปรเจค / โครงการ</span><select class="in" id="cProj"></select></label>
+        <label class="fld"><span id="lblCVendor">คอลัมน์ผู้รับผิดชอบ / Vender</span><select class="in" id="cVendor"></select></label>
+        <label class="fld"><span id="lblCDate">คอลัมน์วันที่เป้าหมาย</span><select class="in" id="cDate"></select></label>
+        <label class="fld"><span id="lblCDone">คอลัมน์วันที่เสร็จงาน (มีค่า = ปิดงานแล้ว)</span><select class="in" id="cDoneDate"></select></label>
+        <label class="fld"><span id="lblCStatus">คอลัมน์สถานะ</span><select class="in" id="cStatus"></select></label>
+        <label class="fld" id="wrapCNum"><span>คอลัมน์ตัวเลข (km/จำนวน)</span><select class="in" id="cNum"></select></label>
+        <label class="fld" id="wrapCBudget" hidden><span>คอลัมน์ Revenue / รายรับ (THB)</span><select class="in" id="cBudget"></select></label>
+        <label class="fld" id="wrapCActual" hidden><span>คอลัมน์ Cost / ต้นทุน (THB)</span><select class="in" id="cActual"></select></label>
+        <label class="fld" id="wrapCProg" hidden><span>คอลัมน์ % Progress / % Monthly</span><select class="in" id="cProg"></select></label>
+        <label class="fld" id="wrapCPo" hidden><span>คอลัมน์ PO NO. (เลข PO)</span><select class="in" id="cPo"></select></label>
+        <label class="fld" id="wrapCMonth" hidden><span>คอลัมน์งวดเดือน (Progress Monthly)</span><select class="in" id="cMonth"></select></label>
+        <label class="fld" style="grid-column:1 / -1"><span>คอลัมน์ Remark</span><select class="in" id="cRemark"></select></label>
+      </div>
+      <div style="display:grid;gap:8px;grid-template-columns:2fr 1fr">
+        <label class="fld"><span>คำในสถานะที่ถือว่า "ปิดงานแล้ว" (คั่นด้วย ,)</span><input class="in" id="fClosed" value="เสร็จ, done, completed, ปิดงาน"></label>
+        <label class="fld"><span>หน่วยตัวเลข (ไม่บังคับ)</span><input class="in" id="fNumLbl" placeholder="เช่น km"></label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn pri" type="button" id="bSavePlanet">💾 บันทึกสร้างดาว</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="tableOv" hidden>
+  <div class="modal wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0;font-size:17px" id="tTitle">ตารางเต็ม</h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn ok" id="bTableExport">📥 Export CSV</button>
+        <button class="btn" id="bTableOpen">↗ เปิดชีตต้นทาง</button>
+        <button class="btn" id="bTableClose">✕</button>
+      </div>
+    </div>
+    <div id="tableBody"></div>
+  </div>
+</div>
+
+<div class="ov" id="detailOv" hidden>
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+      <div><h2 style="margin:0;font-size:17px" id="dtTitle">รายละเอียดงาน</h2><small id="dtSub" style="color:var(--mu);font-size:11.5px"></small></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn ok" id="bDtOpen">↗ เปิดชีตต้นทาง</button>
+        <button class="btn" id="bDtClose">✕</button>
+      </div>
+    </div>
+    <div id="dtBody"></div>
+  </div>
+</div>
+
+
+<div class="gate" id="pwGate" hidden>
+  <form class="gate-card" id="pwForm">
+    <img src="./logo.png" alt="Logo">
+    <h2>CNW SpaceSheets Universe</h2>
+    <p>กรุณาใส่รหัสผ่านเพื่อเข้าสู่ระบบ · ดาวทั้งหมดบันทึกบน Cloud</p>
+    <input type="password" id="pwIn" placeholder="รหัสผ่านเข้าใช้งาน" autocomplete="current-password" required>
+    <button type="submit" class="btn pri" id="bPwGo">🔓 เข้าสู่จักรวาล</button>
+    <div class="gate-err" id="pwErr"></div>
+  </form>
+</div>
+<div class="copy-cr">© Nattawut Chantharangsri</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ESC = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+let CONFIGS = [], ALL_PLANETS = [], PLANETS = [], CUR_PROJ = "", CUR_PID = null, DRW_BUCKET = "all", DRW_Q = "", DRW_V = "", DRW_P = "", DRW_M = "";
+let SPIN = 0, PAUSED = false, LAST_T = 0, AUTO_TIMER = null;
+
+function markSynced() {
+  const n = new Date();
+  const hh = String(n.getHours()).padStart(2, "0"), mm = String(n.getMinutes()).padStart(2, "0");
+  $("syncAt").textContent = "อัปเดต " + hh + ":" + mm;
+}
+
+const EXEC_URL = "https://script.google.com/macros/s/AKfycbxKKWVcAmLwNqqL-QrOmNK4SkYRDGHZwNXDQknnULGocKo9b4eIDAc4T0_WHXRMRvpoXA/exec";
+const PW_KEY = "cnw_spacesheets_k";
+const getPw = () => { try { return localStorage.getItem(PW_KEY) || ""; } catch (_) { return ""; } };
+const setPw = (v) => { try { if (v) localStorage.setItem(PW_KEY, v); else localStorage.removeItem(PW_KEY); } catch (_) {} };
+function showGate(msg) {
+  $("pwGate").hidden = false;
+  $("pwErr").textContent = msg || "";
+  setTimeout(() => $("pwIn").focus(), 40);
+}
+async function api(path, body) {
+  const k = getPw();
+  if (!k && path !== "login") { showGate(""); return { ok: false, auth: true }; }
+  const res = await fetch(EXEC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ action: path, k: k }, body || {})),
+    redirect: "follow"
+  });
+  const j = await res.json();
+  if (j && j.auth) { setPw(""); showGate(j.error || "รหัสผ่านไม่ถูกต้อง"); }
+  return j;
+}
+
+function initStars() {
+  const cv = $("starBg"), ctx = cv.getContext("2d");
+  const resize = () => { cv.width = document.documentElement.clientWidth || innerWidth; cv.height = document.documentElement.clientHeight || innerHeight; };
+  resize(); addEventListener("resize", resize);
+  const cols = ["235,240,255", "195,215,255", "255,233,176", "210,190,255"];
+  const stars = Array.from({ length: 165 }, () => ({
+    x: Math.random(), y: Math.random(), r: Math.random() * 1.55 + 0.35,
+    a: Math.random() * 6.28, sp: 0.0008 + Math.random() * 0.0014,
+    c: cols[Math.floor(Math.random() * cols.length)]
+  }));
+  const shoots = [];
+  let nextShoot = 2200;
+  (function loop(t) {
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      stars.forEach((s) => {
+        ctx.fillStyle = "rgba(" + s.c + "," + (0.3 + 0.6 * Math.sin(t * s.sp + s.a)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(s.x * cv.width, s.y * cv.height, s.r, 0, 6.28); ctx.fill();
+      });
+      if (t > nextShoot) {
+        nextShoot = t + 3200 + Math.random() * 4500;
+        shoots.push({ x: Math.random() * cv.width * 0.8 + cv.width * 0.1, y: Math.random() * cv.height * 0.35, vx: 7 + Math.random() * 4, vy: 3.2 + Math.random() * 2, life: 1 });
+      }
+      for (let i = shoots.length - 1; i >= 0; i--) {
+        const sh = shoots[i];
+        sh.x += sh.vx; sh.y += sh.vy; sh.life -= 0.025;
+        if (sh.life <= 0) { shoots.splice(i, 1); continue; }
+        const g = ctx.createLinearGradient(sh.x, sh.y, sh.x - sh.vx * 11, sh.y - sh.vy * 11);
+        g.addColorStop(0, "rgba(255,245,205," + sh.life.toFixed(2) + ")");
+        g.addColorStop(1, "rgba(120,180,255,0)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x - sh.vx * 11, sh.y - sh.vy * 11); ctx.stroke();
+      }
+      const dt = LAST_T ? Math.min(0.05, (t - LAST_T) / 1000) : 0; LAST_T = t;
+      if (!PAUSED && PLANETS.length) { SPIN += dt * 0.08; positionPlanets(); }
+    } else { LAST_T = 0; }
+    requestAnimationFrame(loop);
+  })(0);
+}
+
+async function refreshAll() {
+  $("bRefresh").textContent = "⏳ กำลังโหลด…"; $("bRefresh").disabled = true;
+  try {
+    const res = await api("load_all");
+    CONFIGS = res.planets || []; ALL_PLANETS = res.data || [];
+    const projs = [...new Set(ALL_PLANETS.map((p) => p.project || "ทั่วไป"))].sort();
+    if (CUR_PROJ && !projs.includes(CUR_PROJ)) CUR_PROJ = "";
+    $("projectSel").innerHTML = '<option value="">📁 ทุกโปรเจค (' + ALL_PLANETS.length + ')</option>' +
+      projs.map((pr) => `<option value="${ESC(pr)}"${CUR_PROJ === pr ? " selected" : ""}>📁 ${ESC(pr)}</option>`).join("");
+    $("projOpts").innerHTML = projs.map((pr) => `<option value="${ESC(pr)}">`).join("");
+    PLANETS = CUR_PROJ ? ALL_PLANETS.filter((p) => (p.project || "ทั่วไป") === CUR_PROJ) : ALL_PLANETS;
+    renderUniverse();
+    markSynced();
+    if (CUR_PID && !$("drawer").hidden) renderDrawer();
+    if (CUR_PID && !$("tableOv").hidden) renderTableModal();
+  } finally {
+    $("bRefresh").textContent = "↻ รีเฟรช"; $("bRefresh").disabled = false;
+  }
+}
+
+function stageMetrics() {
+  const st = $("stage");
+  const w = st ? st.clientWidth : innerWidth;
+  const h = st ? st.clientHeight : innerHeight;
+  const lw = (!$("plist").hidden && w > 720) ? ($("plist").offsetWidth + 24) : 0;
+  const rw = (!$("drawer").hidden && w > 900) ? $("drawer").offsetWidth : 0;
+  const availW = Math.max(260, w - lw - rw);
+  const cx = lw + availW / 2;
+  const cy = Math.max(h * 0.53, 140 + (h - 140) / 2);
+  const rxMax = Math.max(120, Math.min(availW * 0.41, (h - 130) * 0.62));
+  return { w, h, cx, cy, rings: [rxMax * 0.56, rxMax * 0.78, rxMax] };
+}
+
+let galaxyDrawn = false;
+function drawGalaxy() {
+  if (galaxyDrawn) return;
+  const cv = $("galaxyCv"); if (!cv || !cv.getContext) return;
+  galaxyDrawn = true;
+  const ctx = cv.getContext("2d"), S = cv.width, c = S / 2, NP = 4200, kS = S / 900;
+  let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+  const bg = ctx.createRadialGradient(c, c, 0, c, c, c);
+  bg.addColorStop(0, "rgba(255,200,130,.42)"); bg.addColorStop(0.2, "rgba(200,120,255,.2)"); bg.addColorStop(0.55, "rgba(90,80,220,.08)"); bg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
+  ctx.globalCompositeOperation = "lighter";
+  const arms = 3;
+  for (let i = 0; i < NP; i++) {
+    const t = Math.pow(rnd(), 0.8), arm = i % arms;
+    const ang = arm * (2 * Math.PI / arms) + t * 5.2 + gauss() * (0.35 - t * 0.15);
+    const r = (0.06 + t * 0.92) * c * (1 + gauss() * 0.06);
+    const x = c + Math.cos(ang) * r, y = c + Math.sin(ang) * r;
+    const col = t < 0.2 ? [255, 214, 160] : t < 0.55 ? [196, 140, 255] : [110, 160, 255];
+    const a = (1 - t) * 0.55 * rnd() + 0.05;
+    const rad = (rnd() < 0.08 ? 2.2 : 0.65 + rnd() * 1.2) * Math.max(0.8, kS);
+    ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill();
+    if (i % 6 === 0) { ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.13).toFixed(3) + ")"; ctx.beginPath(); ctx.arc(x, y, (9 + rnd() * 14) * kS, 0, 6.283); ctx.fill(); }
+  }
+}
+
+function renderUniverse() {
+  drawGalaxy();
+  $("emptyHint").hidden = PLANETS.length > 0;
+  let ov = 0, d7 = 0, op = 0;
+  PLANETS.forEach((p) => { ov += p.overdue || 0; d7 += p.due7 || 0; op += p.open || 0; });
+  $("sOver").textContent = ov; $("sDue7").textContent = d7; $("sOpen").textContent = op; $("sPlanets").textContent = PLANETS.length;
+  const alerts = PLANETS.filter((p) => p.overdue > 0 || p.due7 > 0).map((p) => p.name + ": เลยกำหนด " + p.overdue + " · 7 วัน " + p.due7);
+  $("tickerMsg").textContent = alerts.length ? alerts.join("   |   ") : (PLANETS.length ? "ทุกดวงดาวอยู่ในแผนปกติ" : "พร้อมใช้งาน · กด “➕ สร้างดาวใหม่” เพื่อเพิ่มชีตของคุณ");
+
+  const { w, h, cx, cy, rings } = stageMetrics();
+  const sun = document.querySelector(".sun");
+  if (sun) { sun.style.left = cx.toFixed(1) + "px"; sun.style.top = cy.toFixed(1) + "px"; }
+  const gb = $("galaxyBox"), gcv = $("galaxyCv");
+  if (gb) { gb.style.left = cx.toFixed(1) + "px"; gb.style.top = cy.toFixed(1) + "px"; }
+  if (gcv) { const gs = Math.round(rings[2] * 2.25); gcv.style.width = gs + "px"; gcv.style.height = gs + "px"; }
+  $("orbSvg").setAttribute("viewBox", `0 0 ${w} ${h}`);
+  $("orbRings").innerHTML = rings.map((rx) => `<ellipse class="ring-orb glow" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * 0.46).toFixed(1)}"/><ellipse class="ring-orb" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * 0.46).toFixed(1)}"/>`).join("");
+  $("orbLinks").innerHTML = PLANETS.map((p) => {
+    const isAl = p.overdue > 0, lc = isAl ? "#ff5468" : (p.color || "#5ec8ff"), fc = isAl ? "#ff9aa6" : "#fff2c4";
+    return `<g data-lnk="${ESC(p.id)}"><path class="lnk-glow" stroke="${ESC(lc)}"/><path class="lnk-base" stroke="${ESC(lc)}"/><path class="lnk-flow" stroke="${ESC(fc)}"/></g>`;
+  }).join("");
+
+  $("planetsLayer").innerHTML = PLANETS.map((p, i) => {
+    const sz = Math.round(Math.max(44, Math.min(115, Number(p.size) || (50 + Math.sqrt(p.open || p.total || 0) * 3))));
+    const cls = "pl" + (p.overdue > 0 ? " is-alert" : "");
+    const lbl = p.ok === false ? ("⚠️ โหลดไม่ได้") : (p.mode === "accounting" ? (`💰 Margin ${p.pct_used || 0}% · Prog ${p.avg_prog || 0}%`) : (p.overdue ? ("เลยกำหนด " + p.overdue + " · ค้าง " + p.open) : ("ค้าง " + p.open + " / " + p.total)));
+    return `<button class="${cls}" data-pid="${ESC(p.id)}" style="--c:${ESC(p.color)};--d:${sz}px">
+      ${p.has_ring ? '<div class="rng"></div>' : ''}<div class="sph"></div>
+      <div class="ast-orb">
+        <span class="ast" data-buck="overdue" style="--mc:${p.overdue ? '#ff5468' : '#8f86c9'};--a:-35deg" title="เลยกำหนด ${p.overdue}"><b>${p.overdue}</b></span>
+        <span class="ast" data-buck="due7" style="--mc:${p.due7 ? '#ffb547' : '#8f86c9'};--a:145deg" title="ใน 7 วัน ${p.due7}"><b>${p.due7}</b></span>
+      </div>
+      <div class="cnt">${p.open}</div>
+      <div class="lbl"><b>${ESC(p.name)}</b><span>${ESC(lbl)}</span></div>
+    </button>`;
+  }).join("");
+
+  $("planetsLayer").querySelectorAll(".pl").forEach((el) => {
+    el.addEventListener("mouseenter", () => { PAUSED = true; });
+    el.addEventListener("mouseleave", () => { PAUSED = false; });
+    el.addEventListener("click", (e) => {
+      const m = e.target.closest(".ast");
+      CUR_PID = el.dataset.pid; DRW_BUCKET = m ? m.dataset.buck : "all"; DRW_Q = ""; DRW_V = ""; DRW_P = "";
+      $("drawer").hidden = false; renderDrawer(); renderUniverse();
+    });
+  });
+  renderPlist();
+  positionPlanets();
+}
+
+function renderPlist() {
+  const bd = $("plistBody"); if (!bd) return;
+  if (!PLANETS.length) { bd.innerHTML = '<div style="padding:14px;font-size:12px;color:var(--mu);text-align:center">ยังไม่มีดาว</div>'; return; }
+  const groups = {};
+  PLANETS.forEach((p) => { const g = p.project || "ทั่วไป"; (groups[g] = groups[g] || []).push(p); });
+  bd.innerHTML = Object.keys(groups).sort().map((g) => `<div class="pl-grp">📁 ${ESC(g)}</div>` +
+    groups[g].map((p) => {
+      const sub = p.ok === false ? "⚠️ โหลดไม่ได้" : (p.overdue ? ("🔴 เลย " + p.overdue + " · ค้าง " + p.open) : ("ค้าง " + p.open + " / " + p.total));
+      return `<button class="pl-it${CUR_PID === p.id && !$("drawer").hidden ? " on" : ""}" data-lpid="${ESC(p.id)}">
+        <span class="pl-dot" style="--dc:${p.overdue ? "#ff5468" : ESC(p.color)}"></span>
+        <span class="pl-nm"><b>${ESC(p.name)}</b><span>${ESC(sub)}</span></span>
+        <span class="badge ${p.overdue ? "overdue" : (p.due7 ? "due7" : "later")}">${p.open}</span>
+      </button>`;
+    }).join("")
+  ).join("");
+  bd.querySelectorAll("[data-lpid]").forEach((b) => b.addEventListener("click", () => {
+    CUR_PID = b.dataset.lpid; DRW_BUCKET = "all"; DRW_Q = ""; DRW_V = ""; DRW_P = "";
+    $("drawer").hidden = false; renderDrawer(); renderUniverse();
+  }));
+}
+$("bPlist").addEventListener("click", () => { $("plist").hidden = !$("plist").hidden; renderUniverse(); });
+$("bPlistClose").addEventListener("click", () => { $("plist").hidden = true; renderUniverse(); });
+
+function positionPlanets() {
+  const { cx, cy, rings } = stageMetrics();
+  PLANETS.forEach((p, i) => {
+    const el = document.querySelector(`.pl[data-pid="${p.id}"]`);
+    if (!el) return;
+    const rx = rings[i % rings.length], ry = rx * 0.46;
+    const th = (2 * Math.PI * i / Math.max(1, PLANETS.length)) + SPIN * (1 - (i % 3) * 0.2);
+    const x = cx + rx * Math.cos(th), y = cy + ry * Math.sin(th);
+    const depth = (Math.sin(th) + 1) / 2;
+    const sc = (0.84 + depth * 0.28).toFixed(3);
+    el.style.zIndex = depth > 0.48 ? "7" : "3";
+    el.style.opacity = (0.78 + depth * 0.22).toFixed(2);
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${sc})`;
+    const lk = document.querySelector(`[data-lnk="${p.id}"]`);
+    if (lk) {
+      const dx = x - cx, dy = y - cy, mx = cx + dx * 0.5 - dy * 0.14, my = cy + dy * 0.5 + dx * 0.14;
+      const d = `M ${cx.toFixed(1)} ${cy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      lk.querySelectorAll("path").forEach((pt) => pt.setAttribute("d", d));
+    }
+  });
+}
+
+
+
+function filteredRows(p) {
+  const q = DRW_Q.toLowerCase().trim();
+  const base = (p.rows || []).filter((r) => (!DRW_V || r.vendor === DRW_V) && (!DRW_P || r.project === DRW_P) && (!DRW_M || r.month === DRW_M) && (!q || [r.title, r.project, r.vendor, r.status, r.po_no, r.month, r.remark].join(" ").toLowerCase().includes(q)));
+  const cnt = { overdue: 0, due7: 0, later: 0, no_plan: 0, closed: 0 };
+  base.forEach((r) => cnt[r.bucket]++);
+  const list = DRW_BUCKET === "all" ? base : (DRW_BUCKET === "later" ? base.filter((r) => r.bucket === "later" || r.bucket === "no_plan") : base.filter((r) => r.bucket === DRW_BUCKET));
+  return { base, cnt, list };
+}
+
+const FMT = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+function accSummaryHtml(p, rows) {
+  let rev = 0, cost = 0, progSum = 0;
+  (rows || []).forEach((r) => { rev += Number(r.budget) || 0; cost += Number(r.actual) || 0; progSum += Number(r.progress) || 0; });
+  const margin = Math.round((rev - cost) * 100) / 100;
+  const mPct = rev > 0 ? Math.round((margin / rev) * 1000) / 10 : 0;
+  const avgP = rows && rows.length ? Math.round((progSum / rows.length) * 10) / 10 : 0;
+  const u = ESC(p.num_label || "฿"), loss = margin < 0;
+  return `<div style="padding:10px 12px;border-radius:12px;background:rgba(62,230,168,.07);border:1px solid ${loss ? 'rgba(255,84,104,.5)' : 'rgba(62,230,168,.32)'};margin-bottom:10px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:7px">
+      <div><small style="display:block;font-size:10px;color:var(--mu)">Revenue (รายรับ)</small><b style="font-size:13px;color:#fff">${FMT(rev)} ${u}</b></div>
+      <div><small style="display:block;font-size:10px;color:var(--mu)">Cost (ต้นทุน)</small><b style="font-size:13px;color:#ffd27a">${FMT(cost)} ${u}</b></div>
+      <div><small style="display:block;font-size:10px;color:var(--mu)">Margin (${mPct}%)</small><b style="font-size:13px;color:${loss ? '#ff8090' : '#7dffc9'}">${FMT(margin)} ${u}</b></div>
+      <div><small style="display:block;font-size:10px;color:var(--mu)">Avg % Progress</small><b style="font-size:13px;color:#9ad9ff">${avgP}%</b></div>
+    </div>
+    <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.max(0, avgP))}%;background:${loss ? 'linear-gradient(90deg,#ff5468,#ff9b54)' : 'linear-gradient(90deg,#3ee6a8,#5ec8ff)'}"></div></div>
+  </div>`;
+}
+
+function renderDrawer() {
+  const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
+  const isAcc = p.mode === "accounting";
+  $("drwTitle").textContent = (isAcc ? "💰 " : "") + p.name;
+  $("drwSub").textContent = p.ok === false ? ("⚠️ " + p.error) : (isAcc ? (`งบ ${FMT(p.total_budget)} · จ่าย ${FMT(p.total_actual)} ${p.num_label || "฿"} (${p.pct_used}%)`) : (`ทั้งหมด ${p.total} · ค้าง ${p.open}` + (p.num_label ? ` · ${p.total_num} ${p.num_label}` : "")));
+  $("bDrwOpen").hidden = !p.source || p.source_type === "demo";
+  if (p.ok === false) { $("drwBody").innerHTML = `<div style="padding:20px;color:#ff9aa6">⚠️ ${ESC(p.error)}</div>`; return; }
+  const { base, cnt, list } = filteredRows(p);
+  const vOpts = `<option value="">${isAcc ? "ทุกคู่ค้า" : "ทุกผู้รับผิดชอบ"} (${(p.vendors||[]).length})</option>` + (p.vendors || []).map((v) => `<option value="${ESC(v.name)}"${DRW_V === v.name ? " selected" : ""}>${ESC(v.name)} (${v.count})</option>`).join("");
+  const bCol = { overdue: "#ff5468", due7: "#ffb547", later: "#5ec8ff", no_plan: "#8f86c9", closed: "#3ee6a8" };
+  const bLbl = isAcc ? { overdue: "ไม่มี PO/ขาดทุน", due7: "มี PO · รอ GR", later: "กำลังทำ", no_plan: "รอข้อมูล", closed: "GR/ปิดแล้ว" } : { overdue: "เลยกำหนด", due7: "ใน 7 วัน", later: "ตามแผน", no_plan: "ไม่มีวัน", closed: "ปิดแล้ว" };
+  const pSet = [...new Set((p.rows || []).map((r) => r.project).filter(Boolean))].sort();
+  const pOpts = pSet.length ? (`<select class="in" id="dP" style="max-width:140px"><option value="">ทุกประเภท (${pSet.length})</option>` + pSet.map((pr) => `<option value="${ESC(pr)}"${DRW_P === pr ? " selected" : ""}>${ESC(pr)}</option>`).join("") + "</select>") : "";
+  const mSet = [...new Set((p.rows || []).map((r) => r.month).filter(Boolean))].sort().reverse();
+  const mOpts = (isAcc && mSet.length) ? (`<select class="in" id="dM" style="max-width:125px"><option value="">📅 ทุกเดือน</option>` + mSet.map((mo) => `<option value="${ESC(mo)}"${DRW_M === mo ? " selected" : ""}>${ESC(mo)}</option>`).join("") + "</select>") : "";
+  const u = ESC(p.num_label || (isAcc ? "฿" : ""));
+  $("drwBody").innerHTML = `
+    ${isAcc ? accSummaryHtml(p, base) : ""}
+    <div class="kpis">
+      <div class="kpi" data-b="overdue" style="${DRW_BUCKET==="overdue"?"outline:2px solid #ff5468":""}"><b style="color:#ff8090">${cnt.overdue}</b><span>${isAcc ? "ไม่มีPO/ขาดทุน" : "เลยกำหนด"}</span></div>
+      <div class="kpi" data-b="due7" style="${DRW_BUCKET==="due7"?"outline:2px solid #ffb547":""}"><b style="color:#ffd27a">${cnt.due7}</b><span>${isAcc ? "มี PO รอ GR" : "ใน 7 วัน"}</span></div>
+      <div class="kpi" data-b="later" style="${DRW_BUCKET==="later"?"outline:2px solid #5ec8ff":""}"><b style="color:#9ad9ff">${cnt.later + cnt.no_plan}</b><span>${isAcc ? "กำลังทำ" : "ตามแผน/รอ"}</span></div>
+      <div class="kpi" data-b="closed" style="${DRW_BUCKET==="closed"?"outline:2px solid #3ee6a8":""}"><b style="color:#7dffc9">${cnt.closed}</b><span>${isAcc ? "GR/ปิดแล้ว" : "ปิดแล้ว"}</span></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <input class="in" id="dQ" type="search" value="${ESC(DRW_Q)}" placeholder="ค้นหา…" style="flex:1;min-width:110px">
+      ${mOpts}${pOpts}
+      <select class="in" id="dV" style="max-width:140px">${vOpts}</select>
+    </div>
+    ${list.map((r) => `<div class="row" data-rnum="${r.row_num}" style="--rc:${bCol[r.bucket]}">
+      <div style="display:flex;justify-content:space-between;gap:6px"><b>${ESC(r.title)}</b><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : bLbl[r.bucket]}</span></div>
+      ${r.project || r.month ? `<div style="font-size:11.5px;color:#bfc8ff;margin-top:2px">${r.project ? "📁 " + ESC(r.project) : ""}${r.month ? " · 📅 งวด " + ESC(r.month) : ""}${isAcc ? " · 📊 " + (r.progress || 0) + "%" : ""}</div>` : ""}
+      ${isAcc ? `<div style="font-size:11.5px;color:#7dffc9;margin-top:2px">💰 Rev ${FMT(r.budget)} · Cost ${FMT(r.actual)} · <span style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">Margin ${FMT(r.remain)} (${r.margin_pct || 0}%)</span></div>` : ""}
+      <div style="font-size:11.5px;color:#ffe39b;margin-top:2px">🏢 ${ESC(r.vendor)}${r.po_no ? " · PO: " + ESC(r.po_no) : ""}${r.done_date ? ` · <span style="color:#7dffc9">✅ ${isAcc ? "GR" : "เสร็จ"} ${ESC(r.done_date)}</span>` : (!isAcc ? " · 📅 " + ESC(r.date) : "")}${(!isAcc && r.num) ? ` · ${r.num} ${u}` : ""}</div>
+      <div style="font-size:11.5px;color:var(--mu);margin-top:2px">สถานะ: ${ESC(r.status)}${r.remark ? " · " + ESC(r.remark) : ""}</div>
+    </div>`).join("") || '<div style="text-align:center;color:var(--mu);padding:20px">ไม่พบรายการ</div>'}`;
+  $("drwBody").querySelectorAll("[data-b]").forEach((el) => el.addEventListener("click", () => { DRW_BUCKET = DRW_BUCKET === el.dataset.b ? "all" : el.dataset.b; renderDrawer(); }));
+  $("drwBody").querySelectorAll("[data-rnum]").forEach((el) => el.addEventListener("click", () => openDetail(p, +el.dataset.rnum)));
+  $("dQ").addEventListener("input", (e) => { DRW_Q = e.target.value; renderDrawer(); const n = $("dQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  if ($("dM")) $("dM").addEventListener("change", (e) => { DRW_M = e.target.value; renderDrawer(); });
+  if ($("dP")) $("dP").addEventListener("change", (e) => { DRW_P = e.target.value; renderDrawer(); });
+  $("dV").addEventListener("change", (e) => { DRW_V = e.target.value; renderDrawer(); });
+}
+
+$("bDrwClose").addEventListener("click", () => { $("drawer").hidden = true; renderUniverse(); });
+$("bDrwDel").addEventListener("click", async () => { if (CUR_PID && confirm("ต้องการลบดาวดวงนี้?")) { await api("delete_planet", { id: CUR_PID }); $("drawer").hidden = true; await refreshAll(); } });
+function renderTableModal() {
+  const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
+  const isAcc = p.mode === "accounting";
+  const { base, cnt, list } = filteredRows(p);
+  const bLbl = isAcc ? { overdue: "🔴 ไม่มีPO/ขาดทุน", due7: "🟠 มีPO รอGR", later: "🔵 กำลังทำ", no_plan: "⚪ รอข้อมูล", closed: "🟢 GR/ปิดแล้ว" } : { overdue: "🔴 เลยกำหนด", due7: "🟠 ใน 7 วัน", later: "🔵 ตามแผน", no_plan: "⚪ ไม่มีวัน", closed: "🟢 ปิดแล้ว" };
+  const pSet = [...new Set((p.rows || []).map((r) => r.project).filter(Boolean))].sort();
+  const pOpts = pSet.length ? (`<select class="in" id="tP" style="min-width:140px"><option value="">ทุกประเภท (${pSet.length})</option>` + pSet.map((pr) => `<option value="${ESC(pr)}"${DRW_P === pr ? " selected" : ""}>${ESC(pr)}</option>`).join("") + "</select>") : "";
+  const mSet = [...new Set((p.rows || []).map((r) => r.month).filter(Boolean))].sort().reverse();
+  const mOpts = (isAcc && mSet.length) ? (`<select class="in" id="tM" style="min-width:130px"><option value="">📅 ทุกเดือน</option>` + mSet.map((mo) => `<option value="${ESC(mo)}"${DRW_M === mo ? " selected" : ""}>${ESC(mo)}</option>`).join("") + "</select>") : "";
+  const vOpts = `<select class="in" id="tV" style="min-width:145px"><option value="">${isAcc ? "ทุกโซน/คู่ค้า" : "ทุกผู้รับผิดชอบ"} (${(p.vendors || []).length})</option>` + (p.vendors || []).map((v) => `<option value="${ESC(v.name)}"${DRW_V === v.name ? " selected" : ""}>${ESC(v.name)} (${v.count})</option>`).join("") + "</select>";
+  $("tTitle").textContent = (isAcc ? "💰 " : "📋 ") + p.name + " (" + list.length + " / " + (p.total || 0) + " รายการ)";
+  $("bTableOpen").hidden = !p.source || p.source_type === "demo";
+  const u = ESC(p.num_label || (isAcc ? "฿" : ""));
+  const thead = isAcc
+    ? `<tr><th>สถานะบัญชี</th><th>งาน/UGRL</th><th>ประเภท</th><th>งวดเดือน</th><th>โซน/Vender</th><th>Revenue (${u})</th><th>Cost (${u})</th><th>Margin (${u})</th><th>Margin%</th><th>%Prog</th><th>PO NO.</th><th>GR/ปิด</th><th>สถานะ</th></tr>`
+    : `<tr><th>สถานะแผน</th><th>ชื่องาน</th><th>โปรเจค</th><th>ผู้รับผิดชอบ</th><th>วันที่เป้าหมาย</th><th>วันที่เสร็จ</th><th>สถานะชีต</th><th>ตัวเลข</th><th>หมายเหตุ</th></tr>`;
+  const tbody = list.map((r) => isAcc
+    ? `<tr data-trnum="${r.row_num}"><td><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : (bLbl[r.bucket] || r.bucket)}</span></td><td class="clip" title="${ESC(r.title)}"><b>${ESC(r.title)}</b></td><td class="clip">${ESC(r.project || "-")}</td><td>${ESC(r.month || "-")}</td><td><b style="color:#ffe39b">${ESC(r.vendor)}</b></td><td>${FMT(r.budget)}</td><td style="color:#ffd27a">${FMT(r.actual)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#7dffc9'};font-weight:700">${FMT(r.remain)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">${r.margin_pct || 0}%</td><td><b>${r.progress || 0}%</b></td><td>${ESC(r.po_no || "-")}</td><td style="color:#7dffc9">${ESC(r.done_date || "-")}</td><td>${ESC(r.status)}</td></tr>`
+    : `<tr data-trnum="${r.row_num}"><td><span class="badge ${r.bucket}">${bLbl[r.bucket] || r.bucket}</span></td><td class="clip" title="${ESC(r.title)}"><b>${ESC(r.title)}</b></td><td class="clip" title="${ESC(r.project)}">${ESC(r.project || "-")}</td><td><b style="color:#ffe39b">${ESC(r.vendor)}</b></td><td>${ESC(r.date)}</td><td style="color:#7dffc9">${ESC(r.done_date || "-")}</td><td>${ESC(r.status)}</td><td>${r.num || "-"}</td><td class="clip" title="${ESC(r.remark)}">${ESC(r.remark || "-")}</td></tr>`
+  ).join("") || `<tr><td colspan="${isAcc ? 13 : 9}" style="text-align:center;color:var(--mu);padding:18px">ไม่พบรายการ</td></tr>`;
+  $("tableBody").innerHTML = `
+    ${isAcc ? accSummaryHtml(p, base) : ""}
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi" data-tb="overdue" style="${DRW_BUCKET==="overdue"?"outline:2px solid #ff5468":""}"><b style="color:#ff8090">${cnt.overdue}</b><span>${isAcc ? "🔴 ไม่มีPO/ขาดทุน" : "🔴 เลยกำหนด"}</span></div>
+      <div class="kpi" data-tb="due7" style="${DRW_BUCKET==="due7"?"outline:2px solid #ffb547":""}"><b style="color:#ffd27a">${cnt.due7}</b><span>${isAcc ? "🟠 มีPO รอGR" : "🟠 ใน 7 วัน"}</span></div>
+      <div class="kpi" data-tb="later" style="${DRW_BUCKET==="later"?"outline:2px solid #5ec8ff":""}"><b style="color:#9ad9ff">${cnt.later + cnt.no_plan}</b><span>${isAcc ? "🔵 กำลังทำ" : "🔵 ตามแผน/รอ"}</span></div>
+      <div class="kpi" data-tb="closed" style="${DRW_BUCKET==="closed"?"outline:2px solid #3ee6a8":""}"><b style="color:#7dffc9">${cnt.closed}</b><span>${isAcc ? "🟢 GR/ปิดแล้ว" : "🟢 ปิดแล้ว"}</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <input class="in" id="tQ" type="search" value="${ESC(DRW_Q)}" placeholder="ค้นหา…" style="flex:1;min-width:180px">
+      ${mOpts}${pOpts}${vOpts}
+    </div>
+    <div style="overflow:auto;max-height:56vh"><table class="ut"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
+  $("tableBody").querySelectorAll("[data-tb]").forEach((el) => el.addEventListener("click", () => { DRW_BUCKET = DRW_BUCKET === el.dataset.tb ? "all" : el.dataset.tb; renderTableModal(); renderDrawer(); }));
+  $("tableBody").querySelectorAll("[data-trnum]").forEach((el) => el.addEventListener("click", () => openDetail(p, +el.dataset.trnum)));
+  $("tQ").addEventListener("input", (e) => { DRW_Q = e.target.value; renderTableModal(); renderDrawer(); const n = $("tQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  if ($("tM")) $("tM").addEventListener("change", (e) => { DRW_M = e.target.value; renderTableModal(); renderDrawer(); });
+  if ($("tP")) $("tP").addEventListener("change", (e) => { DRW_P = e.target.value; renderTableModal(); renderDrawer(); });
+  $("tV").addEventListener("change", (e) => { DRW_V = e.target.value; renderTableModal(); renderDrawer(); });
+}
+
+function openSource(p) {
+  if (!p || !p.source || p.source === "demo_install" || p.source === "demo_account") return;
+  window.open(p.source, "_blank", "noopener");
+}
+
+function openDetail(p, rowNum) {
+  const r = (p.rows || []).find((x) => x.row_num === rowNum); if (!r) return;
+  const bLbl = { overdue: "🔴 เลยกำหนด", due7: "🟠 ใน 7 วัน", later: "🔵 ตามแผน", no_plan: "⚪ ไม่มีวัน", closed: "🟢 ปิดแล้ว" };
+  $("dtTitle").textContent = r.title;
+  $("dtSub").textContent = `🪐 ${p.name} · แถวที่ ${r.row_num}` + (r.project ? ` · 📁 ${r.project}` : "");
+  $("bDtOpen").hidden = !p.source || p.source_type === "demo";
+  const hdrs = p.headers || [], raw = r.raw || [];
+  const cells = hdrs.map((h, i) => ({ h, v: raw[i] || "" })).filter((x) => x.v);
+  $("dtBody").innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <span class="badge ${r.bucket}">${bLbl[r.bucket] || r.bucket}</span>
+      <span style="font-size:12.5px;color:#ffe39b">🏢 ${ESC(r.vendor)}</span>
+      <span style="font-size:12.5px">📅 เป้าหมาย: ${ESC(r.date)}</span>
+      ${r.done_date ? `<span style="font-size:12.5px;color:#7dffc9">✅ เสร็จ: ${ESC(r.done_date)}</span>` : ""}
+      ${r.num ? `<span style="font-size:12.5px;color:#9ad9ff">📊 ${r.num} ${ESC(p.num_label || "")}</span>` : ""}
+    </div>
+    <div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">สถานะ: <b style="color:var(--tx)">${ESC(r.status)}</b>${r.remark ? " · หมายเหตุ: " + ESC(r.remark) : ""}</div>
+    <div style="font-size:12px;font-weight:700;color:var(--gold);margin-top:10px">📄 ข้อมูลทุกคอลัมน์จากชีต (${cells.length} ช่อง)</div>
+    <div class="dt-grid">${cells.map((c) => `<div class="dt-item"><small>${ESC(c.h)}</small><b>${ESC(c.v)}</b></div>`).join("") || '<div style="color:var(--mu)">ไม่มีข้อมูลเพิ่มเติม</div>'}</div>`;
+  $("detailOv").hidden = false;
+}
+$("bDtClose").addEventListener("click", () => { $("detailOv").hidden = true; });
+$("bDrwOpen").addEventListener("click", () => openSource(PLANETS.find((x) => x.id === CUR_PID)));
+$("bTableOpen").addEventListener("click", () => openSource(PLANETS.find((x) => x.id === CUR_PID)));
+$("bDtOpen").addEventListener("click", () => openSource(PLANETS.find((x) => x.id === CUR_PID)));
+$("bTableExport").addEventListener("click", async () => {
+  const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
+  const { list } = filteredRows(p);
+  const bLbl = { overdue: "เลยกำหนด", due7: "ใน 7 วัน", later: "ตามแผน", no_plan: "ไม่มีวัน", closed: "ปิดแล้ว" };
+  const isAcc = p.mode === "accounting";
+  const headers = isAcc
+    ? ["สถานะบัญชี", "งาน/UGRL", "ประเภท", "งวดเดือน", "โซน/Vender", "Revenue", "Cost", "Margin", "Margin%", "%Progress", "PO NO.", "GR/ปิดบัญชี", "สถานะ", "หมายเหตุ"]
+    : ["สถานะแผน", "ชื่องาน", "โปรเจค", "ผู้รับผิดชอบ", "วันที่เป้าหมาย", "วันที่เสร็จ", "สถานะชีต", p.num_label ? `ตัวเลข (${p.num_label})` : "ตัวเลข", "หมายเหตุ"];
+  const rows = list.map((r) => isAcc
+    ? [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.month || "", r.vendor, r.budget || 0, r.actual || 0, r.remain || 0, (r.margin_pct || 0) + "%", (r.progress || 0) + "%", r.po_no || "", r.done_date || "", r.status, r.remark || ""]
+    : [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.vendor, r.date, r.done_date || "", r.status, r.num || "", r.remark || ""]);
+  const escCsv = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [headers.map(escCsv).join(",")].concat(rows.map((r) => r.map(escCsv).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (p.name || "CNW_Export") + ".csv"; a.click();
+});
+$("bDrwTable").addEventListener("click", () => { renderTableModal(); $("tableOv").hidden = false; });
+$("bTableClose").addEventListener("click", () => { $("tableOv").hidden = true; });
+
+function syncModeUi() {
+  const isAcc = $("fMode").value === "accounting";
+  $("wrapCNum").hidden = isAcc;
+  $("wrapCBudget").hidden = !isAcc;
+  $("wrapCActual").hidden = !isAcc;
+  $("wrapCProg").hidden = !isAcc;
+  $("wrapCPo").hidden = !isAcc;
+  $("wrapCMonth").hidden = !isAcc;
+  $("lblCTitle").textContent = isAcc ? "คอลัมน์งาน / Ref.No / UGRL" : "คอลัมน์ชื่องาน (Work/Job)";
+  $("lblCProj").textContent = isAcc ? "คอลัมน์ประเภทงาน / Work Type" : "คอลัมน์โปรเจค / โครงการ";
+  $("lblCVendor").textContent = isAcc ? "คอลัมน์โซน / Site / Vender" : "คอลัมน์ผู้รับผิดชอบ / Vender";
+  $("lblCDate").textContent = isAcc ? "คอลัมน์ Finish Date / PO Date" : "คอลัมน์วันที่เป้าหมาย";
+  $("lblCDone").textContent = isAcc ? "คอลัมน์ GR No. / GR Date (มีค่า = ปิดบัญชี)" : "คอลัมน์วันที่เสร็จงาน (มีค่า = ปิดงานแล้ว)";
+  $("lblCStatus").textContent = isAcc ? "คอลัมน์ Step-Proms / สถานะ" : "คอลัมน์สถานะ";
+  if (isAcc && !$("fId").value) {
+    if ($("fClosed").value === "เสร็จ, done, completed, ปิดงาน") $("fClosed").value = "Closed, GR, จ่ายแล้ว, ปิดบัญชี";
+    if (!$("fNumLbl").value) $("fNumLbl").value = "฿";
+  }
+}
+$("fMode").addEventListener("change", syncModeUi);
+
+function openBuilder(cfg) {
+  $("bTitle").textContent = cfg ? "✏️ แก้ไขดาว" : "➕ สร้างดาวใหม่ (No-Code)";
+  $("fId").value = cfg ? cfg.id : ""; $("fMode").value = cfg && cfg.mode ? cfg.mode : "operation"; $("fName").value = cfg ? cfg.name : "";
+  $("fProject").value = cfg ? (cfg.project || "ทั่วไป") : (CUR_PROJ || "ทั่วไป");
+  $("fColor").value = cfg ? cfg.color : "#5ec8ff"; $("fRing").value = cfg && cfg.has_ring ? "1" : "0";
+  $("fSize").value = cfg && cfg.size ? cfg.size : 66; $("fSizeLbl").textContent = $("fSize").value + " px";
+  $("fSrcType").value = cfg ? cfg.source_type : "gsheet"; $("fSrc").value = cfg ? cfg.source : "";
+  $("fSheetName").value = cfg ? (cfg.sheet_name || "") : "";
+  $("fHdrRow").value = cfg ? cfg.header_row : 1;
+  $("fClosed").value = cfg ? cfg.closed_words : "เสร็จ, done, completed, ปิดงาน";
+  $("fNumLbl").value = cfg ? (cfg.num_label || "") : "";
+  syncModeUi(); syncSrcUi();
+  $("colMapBox").hidden = !cfg; $("fFetchMsg").textContent = "";
+  $("builderOv").hidden = false;
+  if (cfg) fetchCols(cfg.cols);
+}
+function syncSrcUi() {
+  const t = $("fSrcType").value;
+  $("bPickFile").hidden = t !== "file";
+  $("bSpLogin").hidden = t !== "sharepoint";
+  $("fSheetWrap").hidden = t === "gsheet";
+  $("fSrcLbl").textContent = t === "file" ? "ไฟล์ Excel / CSV (เลือกไฟล์ในโฟลเดอร์ OneDrive Sync ได้)" : (t === "sharepoint" ? "ลิงก์ SharePoint / OneDrive Excel (กด 🔐 ล็อกอิน ก่อนดึงหัวตาราง)" : "ลิงก์ Google Sheet (แชร์แบบทุกคนที่มีลิงก์ดูได้)");
+}
+$("bSpLogin").addEventListener("click", async () => {
+  const r = await api("sp_login", { url: $("fSrc").value });
+  $("fFetchMsg").textContent = r.ok ? ("✅ " + r.message) : ("⚠️ " + (r.error || "เปิดหน้าล็อกอินไม่ได้"));
+});
+$("bAddPlanet").addEventListener("click", () => openBuilder(null));
+$("bDrwEdit").addEventListener("click", () => openBuilder(CONFIGS.find((x) => x.id === CUR_PID)));
+$("bBuilderClose").addEventListener("click", () => { $("builderOv").hidden = true; });
+$("fSrcType").addEventListener("change", syncSrcUi);
+$("bPickFile").addEventListener("click", async () => { const r = await api("pick_file"); if (r && r.ok) $("fSrc").value = r.path; });
+
+async function fetchCols(preset) {
+  $("fFetchMsg").textContent = "⏳ กำลังอ่านหัวตาราง…";
+  const r = await api("preview_headers", { source_type: $("fSrcType").value, source: $("fSrc").value, sheet_name: $("fSheetName").value, header_row: $("fHdrRow").value });
+  if (!r.ok) { $("fFetchMsg").textContent = "⚠️ " + r.error; return; }
+  $("fFetchMsg").textContent = "✅ พบ " + r.cols.length + " คอลัมน์ (" + r.row_count + " แถว)";
+  const opts = '<option value="-1">-- ไม่ใช้ --</option>' + r.cols.map((c) => `<option value="${c.index}">${ESC(c.label)}</option>`).join("");
+  ["cTitle", "cProj", "cVendor", "cDate", "cDoneDate", "cStatus", "cNum", "cBudget", "cActual", "cProg", "cPo", "cMonth", "cRemark"].forEach((id) => { $(id).innerHTML = opts; });
+  if (preset) {
+    $("cTitle").value = preset.title ?? -1; $("cProj").value = preset.project ?? -1; $("cVendor").value = preset.vendor ?? -1;
+    $("cDate").value = preset.date ?? -1; $("cDoneDate").value = preset.done_date ?? -1; $("cStatus").value = preset.status ?? -1;
+    $("cNum").value = preset.num ?? -1; $("cBudget").value = preset.budget ?? -1; $("cActual").value = preset.actual ?? -1;
+    $("cProg").value = preset.progress ?? -1; $("cPo").value = preset.po_no ?? -1; $("cMonth").value = preset.month ?? -1; $("cRemark").value = preset.remark ?? -1;
+  }
+  $("colMapBox").hidden = false;
+}
+$("bFetchCols").addEventListener("click", () => fetchCols(null));
+$("fSize").addEventListener("input", () => { $("fSizeLbl").textContent = $("fSize").value + " px"; });
+$("bSavePlanet").addEventListener("click", async () => {
+  const res = await api("save_planet", {
+    id: $("fId").value, mode: $("fMode").value, name: $("fName").value, project: $("fProject").value, color: $("fColor").value, has_ring: $("fRing").value === "1", size: +$("fSize").value || 66,
+    source_type: $("fSrcType").value, source: $("fSrc").value, sheet_name: $("fSheetName").value, header_row: $("fHdrRow").value,
+    closed_words: $("fClosed").value, num_label: $("fNumLbl").value,
+    cols: { title: +$("cTitle").value, project: +$("cProj").value, vendor: +$("cVendor").value, date: +$("cDate").value, done_date: +$("cDoneDate").value, status: +$("cStatus").value, num: +$("cNum").value, budget: +$("cBudget").value, actual: +$("cActual").value, progress: +$("cProg").value, po_no: +$("cPo").value, month: +$("cMonth").value, remark: +$("cRemark").value }
+  });
+  if (!res.ok) { alert("บันทึกไม่ได้: " + res.error); return; }
+  $("builderOv").hidden = true; await refreshAll();
+});
+
+$("bRefresh").addEventListener("click", refreshAll);
+$("bExportCfg").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ planets: CONFIGS }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "CNW_SpaceSheets_config.json"; a.click();
+});
+$("bImportCfg").addEventListener("click", () => $("impFileIn").click());
+$("impFileIn").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async (ev) => {
+    try {
+      const obj = JSON.parse(String(ev.target.result || "{}"));
+      const r = await api("import_config", { planets: obj.planets || [] });
+      if (r && r.ok) { alert(`นำเข้าเรียบร้อย ${r.imported || 0} ดาว`); CUR_PROJ = ""; await refreshAll(); }
+      else alert("นำเข้าไม่ได้: " + ((r && r.error) || "ไฟล์ไม่ถูกต้อง"));
+    } catch (err) { alert("อ่านไฟล์ JSON ไม่ได้: " + err.message); }
+    e.target.value = "";
+  };
+  rd.readAsText(f);
+});
+$("bLogout").addEventListener("click", () => { setPw(""); PLANETS = []; ALL_PLANETS = []; CONFIGS = []; renderUniverse(); showGate("ออกจากระบบแล้ว"); });
+$("pwForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("pwIn").value.trim(); if (!pw) return;
+  $("bPwGo").disabled = true; $("bPwGo").textContent = "⏳ กำลังตรวจสอบ…"; $("pwErr").textContent = "";
+  setPw(pw);
+  const r = await api("login", { k: pw });
+  $("bPwGo").disabled = false; $("bPwGo").textContent = "🔓 เข้าสู่จักรวาล";
+  if (r && r.ok) { $("pwIn").value = ""; $("pwGate").hidden = true; refreshAll(); }
+  else { setPw(""); $("pwErr").textContent = (r && r.error) || "รหัสผ่านไม่ถูกต้อง"; }
+});
+function applyAutoRefresh(mins) {
+  if (AUTO_TIMER) { clearInterval(AUTO_TIMER); AUTO_TIMER = null; }
+  const m = Number(mins) || 0;
+  try { localStorage.setItem("ss_autoref", String(m)); } catch (_) {}
+  if (m > 0) AUTO_TIMER = setInterval(() => { if (!document.hidden) refreshAll(); }, m * 60000);
+}
+$("autoRefSel").addEventListener("change", (e) => applyAutoRefresh(e.target.value));
+$("projectSel").addEventListener("change", (e) => { CUR_PROJ = e.target.value; PLANETS = CUR_PROJ ? ALL_PLANETS.filter((p) => (p.project || "ทั่วไป") === CUR_PROJ) : ALL_PLANETS; $("drawer").hidden = true; renderUniverse(); });
+$("bPause").addEventListener("click", () => { PAUSED = !PAUSED; $("bPause").textContent = PAUSED ? "▶" : "⏸"; });
+$("bDemo").addEventListener("click", async () => { const res = await api("load_demo"); CONFIGS = res.planets; ALL_PLANETS = res.data; CUR_PROJ = ""; refreshAll(); });
+let UI_ZOOM = 1;
+function setZoom(z) {
+  UI_ZOOM = Math.max(0.6, Math.min(1.5, Math.round(z * 10) / 10));
+  document.documentElement.style.zoom = UI_ZOOM;
+  $("bZoomReset").textContent = Math.round(UI_ZOOM * 100) + "%";
+  try { localStorage.setItem("ss_zoom", String(UI_ZOOM)); } catch (_) {}
+  const cv = $("starBg"), st = $("stage");
+  if (cv && st) { cv.width = st.clientWidth; cv.height = st.clientHeight; }
+  renderUniverse();
+  requestAnimationFrame(renderUniverse);
+}
+$("bZoomOut").addEventListener("click", () => setZoom(UI_ZOOM - 0.1));
+$("bZoomIn").addEventListener("click", () => setZoom(UI_ZOOM + 0.1));
+$("bZoomReset").addEventListener("click", () => setZoom(1));
+addEventListener("keydown", (e) => {
+  if (!e.ctrlKey) return;
+  if (e.key === "=" || e.key === "+") { e.preventDefault(); setZoom(UI_ZOOM + 0.1); }
+  else if (e.key === "-") { e.preventDefault(); setZoom(UI_ZOOM - 0.1); }
+  else if (e.key === "0") { e.preventDefault(); setZoom(1); }
+});
+addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  setZoom(UI_ZOOM + (e.deltaY < 0 ? 0.1 : -0.1));
+}, { passive: false });
+
+addEventListener("resize", renderUniverse);
+addEventListener("DOMContentLoaded", () => {
+  initStars();
+  let saved = "0"; try { saved = localStorage.getItem("ss_autoref") || "0"; } catch (_) {}
+  $("autoRefSel").value = saved; applyAutoRefresh(saved);
+  let sz = 1; try { sz = parseFloat(localStorage.getItem("ss_zoom") || "1") || 1; } catch (_) {}
+  if (sz !== 1) setZoom(sz);
+  if (!getPw()) showGate(''); else refreshAll();
+});
+</script>
+</body>
+</html>
