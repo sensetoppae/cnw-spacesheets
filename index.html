@@ -295,6 +295,21 @@
   .kpi:hover { background:rgba(255,255,255,.075); border-color:var(--line-hi); transform:translateY(-1px); }
   .kpi b { display:block; font-size:14.5px; font-weight:800; line-height:1.15; }
   .kpi span { display:block; margin-top:1px; font-size:9.5px; color:var(--mu); font-weight:500; }
+  .fin-wrap { margin-bottom:10px; }
+  .fin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; font-variant-numeric:tabular-nums; }
+  .fin-grid.c4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .fin-card {
+    position:relative; overflow:hidden; padding:8px 8px 7px; border-radius:10px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));
+    border:1px solid rgba(165,185,255,.16); text-align:left;
+  }
+  .fin-card::before { content:""; position:absolute; top:0; left:0; right:0; height:2px; background:var(--fc,#5ec8ff); }
+  .fin-card small { display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:9.5px; color:var(--mu); font-weight:600; margin-bottom:3px; white-space:nowrap; }
+  .fin-card b { display:block; font-size:12.5px; font-weight:800; color:var(--ftx,#fff); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fin-pct { font-size:9px; font-weight:700; padding:1px 5px; border-radius:999px; background:rgba(62,230,168,.16); color:#7dffc9; }
+  .fin-pct.loss { background:rgba(255,84,104,.2); color:#ff9aa6; }
+  .fin-bar { height:5px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:6px; }
+  .fin-bar > i { display:block; height:100%; border-radius:99px; }
   .row {
     padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.03);
     border:1px solid rgba(165,185,255,.12); margin-bottom:6px; border-left:3px solid var(--rc,#5ec8ff);
@@ -541,6 +556,9 @@
     .kpi { padding:9px 6px; }
     .kpi b { font-size:16px; }
     .kpi span { font-size:10.5px; }
+    .fin-grid, .fin-grid.c4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fin-card:last-child:nth-child(3) { grid-column:1 / -1; }
+    .fin-card b { font-size:14px; }
   }
   [hidden] { display:none !important; }
 </style>
@@ -693,8 +711,9 @@
             <label class="fld"><span id="lblCDone">คอลัมน์วันที่เสร็จงาน (มีค่า = ปิดงานแล้ว)</span><select class="in" id="cDoneDate"></select></label>
             <label class="fld"><span id="lblCStatus">คอลัมน์สถานะ</span><select class="in" id="cStatus"></select></label>
             <label class="fld" id="wrapCNum"><span>คอลัมน์ตัวเลข (km/จำนวน)</span><select class="in" id="cNum"></select></label>
-            <label class="fld" id="wrapCBudget" hidden><span>คอลัมน์ Revenue / รายรับ (THB)</span><select class="in" id="cBudget"></select></label>
-            <label class="fld" id="wrapCActual" hidden><span>คอลัมน์ Cost / ต้นทุน (THB)</span><select class="in" id="cActual"></select></label>
+            <label class="fld" id="wrapCBudget"><span>คอลัมน์ Revenue (รายรับ)</span><select class="in" id="cBudget"></select></label>
+            <label class="fld" id="wrapCActual"><span>คอลัมน์ Service Cost (ต้นทุน)</span><select class="in" id="cActual"></select></label>
+            <label class="fld" id="wrapCMargin"><span>คอลัมน์ Margin (ว่าง = คำนวณอัตโนมัติ)</span><select class="in" id="cMargin"></select></label>
             <label class="fld" id="wrapCProg" hidden><span>คอลัมน์ % Progress / % Monthly</span><select class="in" id="cProg"></select></label>
             <label class="fld" id="wrapCPo" hidden><span>คอลัมน์ PO NO. (เลข PO)</span><select class="in" id="cPo"></select></label>
             <label class="fld" id="wrapCMonth" hidden><span>คอลัมน์งวดเดือน (Progress Monthly)</span><select class="in" id="cMonth"></select></label>
@@ -1011,28 +1030,44 @@ function filteredRows(p) {
 
 const FMT = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
 function accSummaryHtml(p, rows) {
-  let rev = 0, cost = 0, progSum = 0;
-  (rows || []).forEach((r) => { rev += Number(r.budget) || 0; cost += Number(r.actual) || 0; progSum += Number(r.progress) || 0; });
-  const margin = Math.round((rev - cost) * 100) / 100;
-  const mPct = rev > 0 ? Math.round((margin / rev) * 1000) / 10 : 0;
+  let rev = 0, cost = 0, mrg = 0, progSum = 0;
+  const isAcc = p.mode === "accounting";
+  (rows || []).forEach((r) => {
+    rev += Number(r.budget) || 0;
+    cost += Number(r.actual) || 0;
+    mrg += Number(r.remain) || 0;
+    progSum += Number(r.progress) || 0;
+  });
+  mrg = Math.round(mrg * 100) / 100;
+  const mPct = rev > 0 ? Math.round((mrg / rev) * 1000) / 10 : 0;
   const avgP = rows && rows.length ? Math.round((progSum / rows.length) * 10) / 10 : 0;
-  const u = ESC(p.num_label || "฿"), loss = margin < 0;
-  return `<div style="padding:10px 12px;border-radius:12px;background:rgba(62,230,168,.07);border:1px solid ${loss ? 'rgba(255,84,104,.5)' : 'rgba(62,230,168,.32)'};margin-bottom:10px">
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:7px">
-      <div><small style="display:block;font-size:10px;color:var(--mu)">Revenue (รายรับ)</small><b style="font-size:13px;color:#fff">${FMT(rev)} ${u}</b></div>
-      <div><small style="display:block;font-size:10px;color:var(--mu)">Cost (ต้นทุน)</small><b style="font-size:13px;color:#ffd27a">${FMT(cost)} ${u}</b></div>
-      <div><small style="display:block;font-size:10px;color:var(--mu)">Margin (${mPct}%)</small><b style="font-size:13px;color:${loss ? '#ff8090' : '#7dffc9'}">${FMT(margin)} ${u}</b></div>
-      <div><small style="display:block;font-size:10px;color:var(--mu)">Avg % Progress</small><b style="font-size:13px;color:#9ad9ff">${avgP}%</b></div>
+  const u = (isAcc || !p.num_label || p.num_label === "km") ? "฿" : ESC(p.num_label);
+  const loss = mrg < 0;
+  return `<div class="fin-wrap">
+    <div class="fin-grid${isAcc ? " c4" : ""}">
+      <div class="fin-card" style="--fc:#5ec8ff;--ftx:#ffffff">
+        <small>Revenue</small>
+        <b title="${FMT(rev)} ${u}">${FMT(rev)} ${u}</b>
+      </div>
+      <div class="fin-card" style="--fc:#ffb547;--ftx:#ffd27a">
+        <small>Service Cost</small>
+        <b title="${FMT(cost)} ${u}">${FMT(cost)} ${u}</b>
+      </div>
+      <div class="fin-card" style="--fc:${loss ? "#ff5468" : "#3ee6a8"};--ftx:${loss ? "#ff8090" : "#7dffc9"}">
+        <small>Margin <span class="fin-pct${loss ? " loss" : ""}">${mPct}%</span></small>
+        <b title="${FMT(mrg)} ${u}">${FMT(mrg)} ${u}</b>
+      </div>
+      ${isAcc ? `<div class="fin-card" style="--fc:#a78bfa;--ftx:#c4b5fd"><small>Avg Progress</small><b>${avgP}%</b></div>` : ""}
     </div>
-    <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.max(0, avgP))}%;background:${loss ? 'linear-gradient(90deg,#ff5468,#ff9b54)' : 'linear-gradient(90deg,#3ee6a8,#5ec8ff)'}"></div></div>
+    ${isAcc ? `<div class="fin-bar"><i style="width:${Math.min(100, Math.max(0, avgP))}%;background:${loss ? "linear-gradient(90deg,#ff5468,#ff9b54)" : "linear-gradient(90deg,#3ee6a8,#5ec8ff)"}"></i></div>` : ""}
   </div>`;
 }
 
 function renderDrawer() {
   const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
-  const isAcc = p.mode === "accounting";
+  const isAcc = p.mode === "accounting", hasFin = !!(p.has_fin || isAcc || p.total_budget || p.total_actual || p.total_remain);
   $("drwTitle").textContent = (isAcc ? "💰 " : "") + p.name;
-  $("drwSub").textContent = p.ok === false ? ("⚠️ " + p.error) : (isAcc ? (`งบ ${FMT(p.total_budget)} · จ่าย ${FMT(p.total_actual)} ${p.num_label || "฿"} (${p.pct_used}%)`) : (`ทั้งหมด ${p.total} · ค้าง ${p.open}` + (p.num_label ? ` · ${p.total_num} ${p.num_label}` : "")));
+  $("drwSub").textContent = p.ok === false ? ("⚠️ " + p.error) : (isAcc ? (`Rev ${FMT(p.total_budget)} · Cost ${FMT(p.total_actual)} ฿ (Margin ${p.pct_used}%)`) : (`ทั้งหมด ${p.total} · ค้าง ${p.open}` + (p.num_label ? ` · ${p.total_num} ${p.num_label}` : "")));
   $("bDrwOpen").hidden = !p.source || p.source_type === "demo";
   if (p.ok === false) { $("drwBody").innerHTML = `<div style="padding:20px;color:#ff9aa6">⚠️ ${ESC(p.error)}</div>`; return; }
   const { base, cnt, list } = filteredRows(p);
@@ -1045,7 +1080,7 @@ function renderDrawer() {
   const mOpts = (isAcc && mSet.length) ? (`<select class="in" id="dM"><option value="">📅 ทุกเดือน</option>` + mSet.map((mo) => `<option value="${ESC(mo)}"${DRW_M === mo ? " selected" : ""}>${ESC(mo)}</option>`).join("") + "</select>") : "";
   const u = ESC(p.num_label || (isAcc ? "฿" : ""));
   $("drwBody").innerHTML = `
-    ${isAcc ? accSummaryHtml(p, base) : ""}
+    ${hasFin ? accSummaryHtml(p, base) : ""}
     <div class="kpis">
       <div class="kpi" data-b="overdue" style="${DRW_BUCKET==="overdue"?"outline:2px solid #ff5468":""}"><b style="color:#ff8090">${cnt.overdue}</b><span>${isAcc ? "ไม่มีPO/ขาดทุน" : "เลยกำหนด"}</span></div>
       <div class="kpi" data-b="due7" style="${DRW_BUCKET==="due7"?"outline:2px solid #ffb547":""}"><b style="color:#ffd27a">${cnt.due7}</b><span>${isAcc ? "มี PO รอ GR" : "ใน 7 วัน"}</span></div>
@@ -1058,9 +1093,9 @@ function renderDrawer() {
       <select class="in" id="dV">${vOpts}</select>
     </div>
     ${list.map((r) => `<div class="row" data-rnum="${r.row_num}" style="--rc:${bCol[r.bucket]}">
-      <div class="row-top"><b>${ESC(r.title)}</b><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : bLbl[r.bucket]}</span></div>
-      ${r.project || r.month ? `<div style="font-size:11.5px;color:#bfc8ff;margin-top:2px">${r.project ? "📁 " + ESC(r.project) : ""}${r.month ? " · 📅 งวด " + ESC(r.month) : ""}${isAcc ? " · 📊 " + (r.progress || 0) + "%" : ""}</div>` : ""}
-      ${isAcc ? `<div style="font-size:11.5px;color:#7dffc9;margin-top:2px">💰 Rev ${FMT(r.budget)} · Cost ${FMT(r.actual)} · <span style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">Margin ${FMT(r.remain)} (${r.margin_pct || 0}%)</span></div>` : ""}
+      <div class="row-top"><b>${ESC(r.title)}</b><span class="badge ${r.bucket}">${(isAcc && r.over_budget) ? "⚠️ ขาดทุน" : bLbl[r.bucket]}</span></div>
+      ${r.project || r.month ? `<div style="font-size:11px;color:#bfc8ff;margin-top:2px">${r.project ? "📁 " + ESC(r.project) : ""}${r.month ? " · 📅 งวด " + ESC(r.month) : ""}${isAcc ? " · 📊 " + (r.progress || 0) + "%" : ""}</div>` : ""}
+      ${hasFin ? `<div style="font-size:11px;color:#9ad9ff;margin-top:2px;font-variant-numeric:tabular-nums">💰 Rev <b style="color:#fff">${FMT(r.budget)}</b> · Service Cost <b style="color:#ffd27a">${FMT(r.actual)}</b> · <span style="color:${r.remain < 0 ? '#ff8090' : '#7dffc9'}">Margin <b>${FMT(r.remain)}</b> (${r.margin_pct || 0}%)</span></div>` : ""}
       <div style="font-size:11.5px;color:#ffe39b;margin-top:2px">🏢 ${ESC(r.vendor)}${r.po_no ? " · PO: " + ESC(r.po_no) : ""}${r.done_date ? ` · <span style="color:#7dffc9">✅ ${isAcc ? "GR" : "เสร็จ"} ${ESC(r.done_date)}</span>` : (!isAcc ? " · 📅 " + ESC(r.date) : "")}${(!isAcc && r.num) ? ` · ${r.num} ${u}` : ""}</div>
       <div style="font-size:11.5px;color:var(--mu);margin-top:2px">สถานะ: ${ESC(r.status)}${r.remark ? " · " + ESC(r.remark) : ""}</div>
     </div>`).join("") || '<div style="text-align:center;color:var(--mu);padding:20px">ไม่พบรายการ</div>'}`;
@@ -1076,7 +1111,7 @@ $("bDrwClose").addEventListener("click", () => { $("drawer").hidden = true; rend
 $("bDrwDel").addEventListener("click", async () => { if (CUR_PID && confirm("ต้องการลบดาวดวงนี้?")) { await api("delete_planet", { id: CUR_PID }); $("drawer").hidden = true; await refreshAll(); } });
 function renderTableModal() {
   const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
-  const isAcc = p.mode === "accounting";
+  const isAcc = p.mode === "accounting", hasFin = !!(p.has_fin || isAcc || p.total_budget || p.total_actual || p.total_remain);
   const { base, cnt, list } = filteredRows(p);
   const bLbl = isAcc ? { overdue: "🔴 ไม่มีPO/ขาดทุน", due7: "🟠 มีPO รอGR", later: "🔵 กำลังทำ", no_plan: "⚪ รอข้อมูล", closed: "🟢 GR/ปิดแล้ว" } : { overdue: "🔴 เลยกำหนด", due7: "🟠 ใน 7 วัน", later: "🔵 ตามแผน", no_plan: "⚪ ไม่มีวัน", closed: "🟢 ปิดแล้ว" };
   const pSet = [...new Set((p.rows || []).map((r) => r.project).filter(Boolean))].sort();
@@ -1086,16 +1121,17 @@ function renderTableModal() {
   const vOpts = `<select class="in" id="tV" style="min-width:145px"><option value="">${isAcc ? "ทุกโซน/คู่ค้า" : "ทุกผู้รับผิดชอบ"} (${(p.vendors || []).length})</option>` + (p.vendors || []).map((v) => `<option value="${ESC(v.name)}"${DRW_V === v.name ? " selected" : ""}>${ESC(v.name)} (${v.count})</option>`).join("") + "</select>";
   $("tTitle").textContent = (isAcc ? "💰 " : "📋 ") + p.name + " (" + list.length + " / " + (p.total || 0) + " รายการ)";
   $("bTableOpen").hidden = !p.source || p.source_type === "demo";
-  const u = ESC(p.num_label || (isAcc ? "฿" : ""));
+  const u = (isAcc || !p.num_label || p.num_label === "km") ? "฿" : ESC(p.num_label);
+  const finTh = hasFin ? `<th>Revenue (${u})</th><th>Service Cost (${u})</th><th>Margin (${u})</th><th>Margin%</th>` : "";
   const thead = isAcc
-    ? `<tr><th>สถานะบัญชี</th><th>งาน/UGRL</th><th>ประเภท</th><th>งวดเดือน</th><th>โซน/Vender</th><th>Revenue (${u})</th><th>Cost (${u})</th><th>Margin (${u})</th><th>Margin%</th><th>%Prog</th><th>PO NO.</th><th>GR/ปิด</th><th>สถานะ</th></tr>`
-    : `<tr><th>สถานะแผน</th><th>ชื่องาน</th><th>โปรเจค</th><th>ผู้รับผิดชอบ</th><th>วันที่เป้าหมาย</th><th>วันที่เสร็จ</th><th>สถานะชีต</th><th>ตัวเลข</th><th>หมายเหตุ</th></tr>`;
+    ? `<tr><th>สถานะบัญชี</th><th>งาน/UGRL</th><th>ประเภท</th><th>งวดเดือน</th><th>โซน/Vender</th><th>Revenue (${u})</th><th>Service Cost (${u})</th><th>Margin (${u})</th><th>Margin%</th><th>%Prog</th><th>PO NO.</th><th>GR/ปิด</th><th>สถานะ</th></tr>`
+    : `<tr><th>สถานะแผน</th><th>ชื่องาน</th><th>โปรเจค</th><th>ผู้รับผิดชอบ</th><th>วันที่เป้าหมาย</th><th>วันที่เสร็จ</th>${finTh}<th>สถานะชีต</th><th>ตัวเลข</th><th>หมายเหตุ</th></tr>`;
   const tbody = list.map((r) => isAcc
     ? `<tr data-trnum="${r.row_num}"><td><span class="badge ${r.bucket}">${r.over_budget ? "⚠️ ขาดทุน" : (bLbl[r.bucket] || r.bucket)}</span></td><td class="clip" title="${ESC(r.title)}"><b>${ESC(r.title)}</b></td><td class="clip">${ESC(r.project || "-")}</td><td>${ESC(r.month || "-")}</td><td><b style="color:#ffe39b">${ESC(r.vendor)}</b></td><td>${FMT(r.budget)}</td><td style="color:#ffd27a">${FMT(r.actual)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#7dffc9'};font-weight:700">${FMT(r.remain)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">${r.margin_pct || 0}%</td><td><b>${r.progress || 0}%</b></td><td>${ESC(r.po_no || "-")}</td><td style="color:#7dffc9">${ESC(r.done_date || "-")}</td><td>${ESC(r.status)}</td></tr>`
-    : `<tr data-trnum="${r.row_num}"><td><span class="badge ${r.bucket}">${bLbl[r.bucket] || r.bucket}</span></td><td class="clip" title="${ESC(r.title)}"><b>${ESC(r.title)}</b></td><td class="clip" title="${ESC(r.project)}">${ESC(r.project || "-")}</td><td><b style="color:#ffe39b">${ESC(r.vendor)}</b></td><td>${ESC(r.date)}</td><td style="color:#7dffc9">${ESC(r.done_date || "-")}</td><td>${ESC(r.status)}</td><td>${r.num || "-"}</td><td class="clip" title="${ESC(r.remark)}">${ESC(r.remark || "-")}</td></tr>`
-  ).join("") || `<tr><td colspan="${isAcc ? 13 : 9}" style="text-align:center;color:var(--mu);padding:18px">ไม่พบรายการ</td></tr>`;
+    : `<tr data-trnum="${r.row_num}"><td><span class="badge ${r.bucket}">${bLbl[r.bucket] || r.bucket}</span></td><td class="clip" title="${ESC(r.title)}"><b>${ESC(r.title)}</b></td><td class="clip" title="${ESC(r.project)}">${ESC(r.project || "-")}</td><td><b style="color:#ffe39b">${ESC(r.vendor)}</b></td><td>${ESC(r.date)}</td><td style="color:#7dffc9">${ESC(r.done_date || "-")}</td>${hasFin ? `<td>${FMT(r.budget)}</td><td style="color:#ffd27a">${FMT(r.actual)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#7dffc9'};font-weight:700">${FMT(r.remain)}</td><td style="color:${r.remain < 0 ? '#ff8090' : '#9ad9ff'}">${r.margin_pct || 0}%</td>` : ""}<td>${ESC(r.status)}</td><td>${r.num || "-"}</td><td class="clip" title="${ESC(r.remark)}">${ESC(r.remark || "-")}</td></tr>`
+  ).join("") || `<tr><td colspan="${isAcc ? 13 : (hasFin ? 13 : 9)}" style="text-align:center;color:var(--mu);padding:18px">ไม่พบรายการ</td></tr>`;
   $("tableBody").innerHTML = `
-    ${isAcc ? accSummaryHtml(p, base) : ""}
+    ${hasFin ? accSummaryHtml(p, base) : ""}
     <div class="kpis" style="margin-bottom:10px">
       <div class="kpi" data-tb="overdue" style="${DRW_BUCKET==="overdue"?"outline:2px solid #ff5468":""}"><b style="color:#ff8090">${cnt.overdue}</b><span>${isAcc ? "🔴 ไม่มีPO/ขาดทุน" : "🔴 เลยกำหนด"}</span></div>
       <div class="kpi" data-tb="due7" style="${DRW_BUCKET==="due7"?"outline:2px solid #ffb547":""}"><b style="color:#ffd27a">${cnt.due7}</b><span>${isAcc ? "🟠 มีPO รอGR" : "🟠 ใน 7 วัน"}</span></div>
@@ -1128,6 +1164,7 @@ function openDetail(p, rowNum) {
   $("bDtOpen").hidden = !p.source || p.source_type === "demo";
   const hdrs = p.headers || [], raw = r.raw || [];
   const cells = hdrs.map((h, i) => ({ h, v: raw[i] || "" })).filter((x) => x.v);
+  const hasFin = !!(p.has_fin || p.mode === "accounting" || p.total_budget || p.total_actual || p.total_remain);
   $("dtBody").innerHTML = `
     <div class="dt-hero">
       <div class="dt-pills">
@@ -1136,6 +1173,7 @@ function openDetail(p, rowNum) {
         <span class="dt-pill">📅 เป้าหมาย: ${ESC(r.date)}</span>
         ${r.done_date ? `<span class="dt-pill" style="color:#7dffc9">✅ เสร็จ: ${ESC(r.done_date)}</span>` : ""}
         ${r.num ? `<span class="dt-pill" style="color:#9ad9ff">📊 ${r.num} ${ESC(p.num_label || "")}</span>` : ""}
+        ${hasFin ? `<span class="dt-pill" style="color:#fff">💰 Rev: ${FMT(r.budget)}</span><span class="dt-pill" style="color:#ffd27a">Cost: ${FMT(r.actual)}</span><span class="dt-pill" style="color:${r.remain < 0 ? '#ff8090' : '#7dffc9'}">Margin: ${FMT(r.remain)} (${r.margin_pct || 0}%)</span>` : ""}
       </div>
       <div style="font-size:11.5px;color:var(--mu);margin-top:8px">สถานะ: <b style="color:var(--tx)">${ESC(r.status)}</b>${r.remark ? " · หมายเหตุ: " + ESC(r.remark) : ""}</div>
     </div>
@@ -1151,13 +1189,17 @@ $("bTableExport").addEventListener("click", async () => {
   const p = PLANETS.find((x) => x.id === CUR_PID); if (!p) return;
   const { list } = filteredRows(p);
   const bLbl = { overdue: "เลยกำหนด", due7: "ใน 7 วัน", later: "ตามแผน", no_plan: "ไม่มีวัน", closed: "ปิดแล้ว" };
-  const isAcc = p.mode === "accounting";
+  const isAcc = p.mode === "accounting", hasFin = !!(p.has_fin || isAcc || p.total_budget || p.total_actual || p.total_remain);
   const headers = isAcc
-    ? ["สถานะบัญชี", "งาน/UGRL", "ประเภท", "งวดเดือน", "โซน/Vender", "Revenue", "Cost", "Margin", "Margin%", "%Progress", "PO NO.", "GR/ปิดบัญชี", "สถานะ", "หมายเหตุ"]
-    : ["สถานะแผน", "ชื่องาน", "โปรเจค", "ผู้รับผิดชอบ", "วันที่เป้าหมาย", "วันที่เสร็จ", "สถานะชีต", p.num_label ? `ตัวเลข (${p.num_label})` : "ตัวเลข", "หมายเหตุ"];
+    ? ["สถานะบัญชี", "งาน/UGRL", "ประเภท", "งวดเดือน", "โซน/Vender", "Revenue", "Service Cost", "Margin", "Margin%", "%Progress", "PO NO.", "GR/ปิดบัญชี", "สถานะ", "หมายเหตุ"]
+    : (hasFin
+      ? ["สถานะแผน", "ชื่องาน", "โปรเจค", "ผู้รับผิดชอบ", "วันที่เป้าหมาย", "วันที่เสร็จ", "Revenue", "Service Cost", "Margin", "Margin%", "สถานะชีต", p.num_label ? `ตัวเลข (${p.num_label})` : "ตัวเลข", "หมายเหตุ"]
+      : ["สถานะแผน", "ชื่องาน", "โปรเจค", "ผู้รับผิดชอบ", "วันที่เป้าหมาย", "วันที่เสร็จ", "สถานะชีต", p.num_label ? `ตัวเลข (${p.num_label})` : "ตัวเลข", "หมายเหตุ"]);
   const rows = list.map((r) => isAcc
     ? [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.month || "", r.vendor, r.budget || 0, r.actual || 0, r.remain || 0, (r.margin_pct || 0) + "%", (r.progress || 0) + "%", r.po_no || "", r.done_date || "", r.status, r.remark || ""]
-    : [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.vendor, r.date, r.done_date || "", r.status, r.num || "", r.remark || ""]);
+    : (hasFin
+      ? [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.vendor, r.date, r.done_date || "", r.budget || 0, r.actual || 0, r.remain || 0, (r.margin_pct || 0) + "%", r.status, r.num || "", r.remark || ""]
+      : [bLbl[r.bucket] || r.bucket, r.title, r.project || "", r.vendor, r.date, r.done_date || "", r.status, r.num || "", r.remark || ""]));
   const escCsv = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const lines = [headers.map(escCsv).join(",")].concat(rows.map((r) => r.map(escCsv).join(",")));
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
@@ -1169,8 +1211,9 @@ $("bTableClose").addEventListener("click", () => { $("tableOv").hidden = true; }
 function syncModeUi() {
   const isAcc = $("fMode").value === "accounting";
   $("wrapCNum").hidden = isAcc;
-  $("wrapCBudget").hidden = !isAcc;
-  $("wrapCActual").hidden = !isAcc;
+  $("wrapCBudget").hidden = false;
+  $("wrapCActual").hidden = false;
+  $("wrapCMargin").hidden = false;
   $("wrapCProg").hidden = !isAcc;
   $("wrapCPo").hidden = !isAcc;
   $("wrapCMonth").hidden = !isAcc;
@@ -1226,12 +1269,18 @@ async function fetchCols(preset) {
   if (!r.ok) { $("fFetchMsg").textContent = "⚠️ " + r.error; return; }
   $("fFetchMsg").textContent = "✅ พบ " + r.cols.length + " คอลัมน์ (" + r.row_count + " แถว)";
   const opts = '<option value="-1">-- ไม่ใช้ --</option>' + r.cols.map((c) => `<option value="${c.index}">${ESC(c.label)}</option>`).join("");
-  ["cTitle", "cProj", "cVendor", "cDate", "cDoneDate", "cStatus", "cNum", "cBudget", "cActual", "cProg", "cPo", "cMonth", "cRemark"].forEach((id) => { $(id).innerHTML = opts; });
+  ["cTitle", "cProj", "cVendor", "cDate", "cDoneDate", "cStatus", "cNum", "cBudget", "cActual", "cMargin", "cProg", "cPo", "cMonth", "cRemark"].forEach((id) => { $(id).innerHTML = opts; });
   if (preset) {
     $("cTitle").value = preset.title ?? -1; $("cProj").value = preset.project ?? -1; $("cVendor").value = preset.vendor ?? -1;
     $("cDate").value = preset.date ?? -1; $("cDoneDate").value = preset.done_date ?? -1; $("cStatus").value = preset.status ?? -1;
     $("cNum").value = preset.num ?? -1; $("cBudget").value = preset.budget ?? -1; $("cActual").value = preset.actual ?? -1;
+    $("cMargin").value = preset.margin ?? -1;
     $("cProg").value = preset.progress ?? -1; $("cPo").value = preset.po_no ?? -1; $("cMonth").value = preset.month ?? -1; $("cRemark").value = preset.remark ?? -1;
+  } else {
+    const findCol = (re) => { const m = r.cols.find((c) => re.test(c.label)); return m ? m.index : -1; };
+    $("cBudget").value = findCol(/revenue|รายรับ/i);
+    $("cActual").value = findCol(/service\s*cost|ต้นทุน|\bcost\b/i);
+    $("cMargin").value = findCol(/margin|magin|กำไร/i);
   }
   $("colMapBox").hidden = false;
 }
@@ -1242,7 +1291,7 @@ $("bSavePlanet").addEventListener("click", async () => {
     id: $("fId").value, mode: $("fMode").value, name: $("fName").value, project: $("fProject").value, color: $("fColor").value, has_ring: $("fRing").value === "1", size: +$("fSize").value || 66,
     source_type: $("fSrcType").value, source: $("fSrc").value, sheet_name: $("fSheetName").value, header_row: $("fHdrRow").value,
     closed_words: $("fClosed").value, num_label: $("fNumLbl").value,
-    cols: { title: +$("cTitle").value, project: +$("cProj").value, vendor: +$("cVendor").value, date: +$("cDate").value, done_date: +$("cDoneDate").value, status: +$("cStatus").value, num: +$("cNum").value, budget: +$("cBudget").value, actual: +$("cActual").value, progress: +$("cProg").value, po_no: +$("cPo").value, month: +$("cMonth").value, remark: +$("cRemark").value }
+    cols: { title: +$("cTitle").value, project: +$("cProj").value, vendor: +$("cVendor").value, date: +$("cDate").value, done_date: +$("cDoneDate").value, status: +$("cStatus").value, num: +$("cNum").value, budget: +$("cBudget").value, actual: +$("cActual").value, margin: +$("cMargin").value, progress: +$("cProg").value, po_no: +$("cPo").value, month: +$("cMonth").value, remark: +$("cRemark").value }
   });
   if (!res.ok) { alert("บันทึกไม่ได้: " + res.error); return; }
   $("builderOv").hidden = true; await refreshAll();
